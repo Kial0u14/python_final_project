@@ -1,0 +1,21 @@
+ID,Address,City,Price,Bedrooms,Bathrooms,SqFt,ImageFileName
+1,120 Palm Grove Ave,Miami,425000,3,2,1650,house1.jpg
+2,48 Coral Way,Miami,610000,4,3,2300,house2.jpg
+3,905 Bayshore Dr,Miami,289000,2,2,1100,house3.jpg
+4,17 Biscayne Ct,Miami,755000,5,4,3100,house4.jpg
+5,302 Lakeview Rd,Orlando,315000,3,2,1800,house5.jpg
+6,88 Magnolia St,Orlando,248000,2,1,1200,house6.jpg
+7,1450 Citrus Blvd,Orlando,399000,4,3,2400,house7.jpg
+8,61 Pine Hollow Ln,Orlando,520000,5,3,2900,house8.jpg
+9,230 Harbor View Dr,Tampa,375000,3,2,1750,house9.jpg
+10,19 Seminole Ave,Tampa,265000,2,2,1150,house10.jpg
+11,777 Bayside Ter,Tampa,489000,4,3,2250,house11.jpg
+12,54 Riverwalk Pl,Tampa,199000,1,1,850,house12.jpg
+13,410 Oak Ridge Rd,Jacksonville,235000,3,2,1600,house13.jpg
+14,92 Beachside Way,Jacksonville,340000,3,2,1900,house14.jpg
+15,1285 Timber Creek Dr,Jacksonville,412000,4,3,2600,house15.jpg
+16,6 Sandpiper Ct,Jacksonville,179000,2,1,1000,house16.jpg
+17,355 Sunset Blvd,Fort Lauderdale,560000,3,3,2000,house17.jpg
+18,21 Las Olas Cir,Fort Lauderdale,890000,5,4,3400,house18.jpg
+19,148 Marina Dr,Fort Lauderdale,330000,2,2,1250,house19.jpg
+20,903 Hibiscus Ln,Fort Lauderdale,475000,4,2,2100,house20.jpg
