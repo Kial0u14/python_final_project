@@ -1,0 +1,50 @@
+import pandas as pd
+#Las funciones son generales para que funcionen en caso de que el archivo .csv sea diferente al de las pruebas
+
+def loadData(path):
+    try:
+        data = pd.read_csv(path) #Hace que Pandas Lea el .csv
+        df = pd.DataFrame(data) #Crea un Data Frame (Tablas tipo base de datos)
+    except FileNotFoundError:
+        print("File was not found, please try again.")
+    return df
+
+def get_cities(file): #Crea una lista con las Ciudades de la DataFrame
+    cities = []
+    for location in file["City"]:
+        if location not in cities: #Para evitar agregar ciudades repetidas
+            cities.append(location)
+        else:
+            continue
+    return ["All"] + cities
+
+def get_by_id(file, property_id): #Para filtrar especificamente por ID
+    found = file[file["ID"] == property_id]
+    if found.empty:
+        raise ValueError(f"No property found with id: {property_id}") #En caso que no encuentre el ID raises un error
+    return found.iloc[0]
+
+def filter_properties(df, max_price=None, city="All", min_beds=None, min_bath=None, min_sqft=None):
+    mask = pd.Series(True, index=df.index)
+
+    if max_price is not None:
+        mask &= df["Price"] <= max_price
+    if city != "All":
+        mask &= df["City"] == city
+    if min_beds is not None:
+        mask &= df["Bedrooms"] >= min_beds
+    if min_bath is not None:
+        mask &= df["Bathrooms"] >= min_bath
+    if min_sqft is not None:
+        mask &= df["SqFt"] >= min_sqft
+
+    return df[mask]
+
+
+file = loadData("properties.csv")
+price = int(input("What?"))
+city = input("What?")
+beds = int(input("What?"))
+bath = int(input("What?"))
+sqft = int(input("What?"))
+print(filter_properties(file, price, city, beds, bath, sqft))
