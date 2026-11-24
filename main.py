@@ -1,5 +1,5 @@
-from gui import PropertyExplorerApp
+import pandas as pd
 
-if __name__ == "__main__":
-    app = PropertyExplorerApp()
-    app.mainloop()
+df = pd.read_csv("properties.csv")
+
+print(df)

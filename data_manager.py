@@ -34,7 +34,7 @@ def get_by_id(file, property_id): #Para filtrar especificamente por ID
     return found.iloc[0]
 
 def filter_properties(df, max_price=None, city="All", min_beds=None, min_bath=None, min_sqft=None):
-    mask = pd.Series(True, index=df.index)   
+    mask = pd.Series(True, index=df.index)   #To filter the properties to connect with the users input
 
     if max_price is not None:
         mask &= df["Price"] <= max_price
@@ -50,4 +50,19 @@ def filter_properties(df, max_price=None, city="All", min_beds=None, min_bath=No
     return df[mask]
 
 
-
+def compute_stats(df):
+    if df.empty:
+        return {
+            "count": 0,
+            "avg_price": 0.0,
+            "avg_price_sqft": 0.0,
+            "min_price": 0,
+            "max_price": 0,
+            "avg_bathrooms": 0,
+            "max_bath" : 0,
+            "avg_bedrooms" : 0,
+            "max_bed": 0,
+            "avg_by_city": {}, 
+        }
+    else:
+        return []
