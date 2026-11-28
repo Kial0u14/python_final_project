@@ -13,10 +13,12 @@ The **Interactive Real Estate & Property Explorer** is a desktop application tha
 
 The project brings together four core areas of Python programming:
 
-| Graphical User Interface | `customtkinter` | Input controls, results table, image pane, buttons, message boxes |
+| Area | Library | What it does in the app |
+|---|---|---|
+| Graphical User Interface | `customtkinter` | Sidebar filters, property cards, image pane, buttons, message boxes |
 | Data Analysis | `pandas` | Loads `properties.csv`, filters on multiple conditions at once, computes statistics |
 | Image Processing | `Pillow (PIL)` | Loads and resizes property photos without distortion, adds watermarks, saves edited images |
-| File I/O & Persistence | `filedialog`, `csv`, `json` | Open/save dialogs, CSV/TXT report export, saved favorites and settings |
+| File I/O & Persistence | `filedialog`, `os`, text files | Open/save dialogs, CSV/TXT report export, favorites saved in `favorites.txt` |
 
 ### Problem it solves
 Looking through property listings in a plain spreadsheet is slow and hard to picture. This app puts searching, statistics, and photos in one window, so a buyer, agent, or inspector can narrow the options quickly and save what matters.
@@ -25,37 +27,61 @@ Looking through property listings in a plain spreadsheet is slow and hard to pic
 
 ## ✨ Features
 
+> **Status legend:** ✅ implemented · 🚧 planned (not built yet)
+
 ### 🔎 Search & Filtering
-- **Max price** entry/slider
-- **City / neighborhood** dropdown, filled in automatically from the dataset
-- **Minimum bedrooms** selector
-- All filters are applied **together** (multi-condition pandas query)
-- Results appear in a sortable table/list view
+- ✅ **Max price** slider; its range runs from the cheapest to the most expensive listing in the CSV
+- ✅ **City** dropdown, filled in automatically from the dataset (plus "All")
+- ✅ **Minimum bedrooms** and **minimum bathrooms** selectors ("Any", 1–4, "5+")
+- ✅ All filters are applied **together** (multi-condition pandas query)
+- ✅ **Favorites only** switch shows only the starred properties (combined with the other filters); its label shows how many favorites you have
+- ✅ **Reset filters** button brings back every listing (and turns **Favorites only** off)
+- ✅ Results appear as **property cards** (photo, price, address, city, bd/ba/sq ft) in a scrollable grid
+- 🚧 Sorting the results (`data_manager.sort_properties()` exists but has no button yet)
 
 ### 📊 Analytics
-For the current filtered results, the app shows:
-- Total listings found
-- Average price
-- Average price per square foot
-- Average price by city
+For the current filtered results, the summary line under the title shows:
+- ✅ Total listings found
+- ✅ Average price
+- ✅ Average price per square foot
+
+✅ **View statistics** (sidebar, "Analytics & Export") opens a popup for the listings currently shown with:
+- Total listings, average price, average price per sq ft, lowest / highest price, average bedrooms / bathrooms
+- An **Average price by city** table (listings, average price, and average $/sq ft per city)
+
+✅ **View details** (on every card) opens a popup for that one property with:
+- Its photo (whole photo, scaled to fit with `thumbnail()`), price, address, and city
+- Bedrooms, bathrooms, size, and price per sq ft
+- The average price and average $/sq ft in its city, how far it is above or below the city average (red = above, green = below), and its price rank among all listings
 
 ### 🖼️ Photo Viewer & Editing
-- Shows the photo for the selected listing automatically
-- Resizes images to fit the pane **while keeping the aspect ratio**
-- **Upload Photo**: choose any local `.jpg` / `.png` through a native file dialog
-- **Watermark**: stamps text such as `INSPECTED` or `FOR SALE` onto the photo
-- **Save** the edited image to disk
+- ✅ Every card shows its listing's photo, cropped to the same size **without stretching** (`ImageOps.fit`)
+- ✅ Placeholder "No photo available" image when a photo is missing
+- ✅ The **View details** popup shows the selected listing's whole photo, scaled to fit without distortion
+- ✅ The photo area of the **View details** popup is the app's **image pane**, with these tools under it:
+  - ✅ **Upload Photo**: choose any local `.jpg` / `.jpeg` / `.png` through a native file dialog; it is shown scaled to fit without distortion
+  - ✅ **Watermark**: stamps a preset (`INSPECTED`, `FOR SALE`, `SOLD`, `UNDER CONTRACT`) or any typed text onto the photo, on a semi-transparent banner. Applying it again replaces the previous watermark.
+  - ✅ **Save image**: saves the edited photo through a native save dialog (suggested folder `output/`, suggested name like `house2_for_sale.jpg`)
+  - ✅ **Reset**: goes back to the listing's original photo
+- Uploading or watermarking only changes the photo in the popup; the listing's file in `images/` is never overwritten.
 
 ### 💾 Export & Persistence
-- **Export to CSV**: save the current filtered results
-- **Generate Report**: write a formatted `inspection_report.txt` with the selected listings and summary statistics
-- **Favorites**: mark properties as favorites; they are saved to `favorites.txt` / `config.json` and loaded again the next time the app starts
+Both buttons are in the sidebar under **Analytics & Export** and use the listings currently shown:
+- ✅ **Export CSV**: saves the current results as a CSV with the same columns as `properties.csv` (suggested: `output/search_results.csv`). The exported file can be loaded back by the app.
+- ✅ **Generate Report**: saves a formatted `inspection_report.txt` (suggested folder `output/`) with the date, the filters used, the summary statistics, the average price by city table, and the details of every listing. After saving, the app offers to open it.
+- ✅ **Favorites**: click the ☆ star on a card (or **Add to favorites** in the **View details** popup) to mark a property; click it again to remove it. Favorites are saved to `favorites.txt` on every click and loaded again the next time the app starts, so they show a gold ★.
+- ✅ Favorites are marked with "★ FAVORITE" in the inspection report.
 
 ### ⚠️ Error Handling
-- Friendly message boxes for empty or invalid inputs (e.g., text typed in a price field)
-- Clear handling of missing or corrupted CSV files
-- Placeholder image when a property photo is missing
-- Rejects unsupported image formats
+- ✅ Message box for a missing or corrupted CSV (empty file, missing columns, non-numeric values); the app keeps running
+- ✅ "No properties match your criteria" message when a search finds nothing
+- ✅ Placeholder image when a property photo is missing or unreadable
+- ✅ `data_manager.parse_search_inputs()` validates typed price/bedroom text (ready for when a text entry is added)
+- ✅ Rejecting unsupported or damaged image files on upload (e.g. `.txt`, `.pdf`, or a renamed non-image file)
+- ✅ Cancelling an open/save dialog does nothing (no error)
+- ✅ Warning when the watermark text is empty
+- ✅ Export/report with zero results shows a message instead of an empty file
+- ✅ Saving over a file that is open in another program (e.g. Excel) shows an error instead of crashing
 
 ---
 
@@ -71,41 +97,38 @@ For the current filtered results, the app shows:
 
 ## 📁 Project Structure
 
-> ✏️ *Update this tree so it matches your actual files.*
+Current files (🚧 = planned, not created yet):
 
 ```
-real-estate-explorer/
+python_final_project/
 │
-├── main.py                 # Entry point: launches the app
-├── gui.py                  # GUI layout, widgets, and event handlers
-├── data_manager.py         # pandas loading, filtering, and statistics
-├── image_handler.py        # Pillow resizing, watermarking, saving
-├── file_manager.py         # Export, reports, favorites/config persistence
+├── main.py                 # Entry point: creates gui.App and starts the window
+├── gui.py                  # GUI layout, widgets, event handlers, property cards
+├── data_manager.py         # pandas loading, validation, filtering, sorting, statistics (overall, by city, per property)
+├── properties.csv          # Master dataset (20 mock listings)
 │
-├── data/
-│   └── properties.csv      # Master dataset (15–20 mock listings)
-│
-├── images/                 # Property photos (.jpg / .png)
+├── images/                 # Property photos, named house1.jpg … house20.jpg
 │   ├── house1.jpg          # Photo for the listing with ID 1
 │   ├── house2.jpg
-│   └── ...                 # house3.jpg, house4.jpg, ...
+│   └── ...
 │
-├── output/                 # Generated reports and edited images
-│   ├── inspection_report.txt
-│   └── search_results.csv
-│
-├── favorites.txt           # Saved favorite property IDs
-├── config.json             # Saved user preferences
-├── screenshots/            # Images used in this README
-├── requirements.txt
+├── image_handler.py        # Pillow loading, resizing, placeholder, watermarking, saving
+├── file_manager.py         # CSV export, inspection report (.txt), favorites load/save
+├── output/                 # Suggested folder for search_results.csv, inspection_report.txt, edited photos
+├── favorites.txt           # Favorite property IDs, one per line (created on the first ★ click)
+├── screenshots/            # 🚧 Images used in this README
+├── requirements.txt        # 🚧 pandas, pillow, customtkinter
+├── SUMMARY.md              # Team notes: changes made, code guide, pending work
 └── README.md
 ```
+
+> `.venv/` (local virtual environment) and `__pycache__/` are also in the folder but are not part of the source code.
 
 ---
 
 ## 🏗️ Software Architecture
 
-The app is split into separate modules, each with one job. The GUI layer **never** handles data or images directly; it calls the matching manager module.
+The app is split into separate modules, each with one job. The GUI layer **never** handles data or images directly; it calls `data_manager` (pandas), `image_handler` (Pillow), and `file_manager` (CSV / TXT files). The GUI only opens the file dialogs and shows messages.
 
 ```
           ┌──────────────────────┐
@@ -124,37 +147,43 @@ The app is split into separate modules, each with one job. The GUI layer **never
    │            │ │ (Pillow) │ │  CSV, TXT)    │
    └─────┬──────┘ └────┬─────┘ └──────┬────────┘
          │             │              │
-   properties.csv   images/     output/, favorites.txt, config.json
+   properties.csv   images/     output/, favorites.txt
 ```
 
 ### Data Flow
-1. **Startup:** `main.py` creates the window → `data_manager` loads `properties.csv` into a DataFrame → `file_manager` loads favorites/config.
-2. **Search:** User sets filters → clicks **Search** → GUI checks the inputs → `data_manager.filter()` returns a filtered DataFrame → GUI fills the table and the stats labels.
-3. **Select listing:** User clicks a row → GUI reads its `ImageFileName` → `image_handler` opens and resizes the photo → it appears in the image pane.
-4. **Edit photo:** User clicks **Watermark** → `image_handler` draws the text → the user picks where to save it through `filedialog`.
-5. **Export:** User clicks **Generate Report** / **Export CSV** → `file_manager` writes the file to the chosen location.
-6. **Exit:** Favorites and preferences are saved for the next session.
+1. ✅ **Startup:** `main.py` creates `gui.App` → the window opens maximized → `data_manager.load_data()` loads `properties.csv` into a DataFrame → the city dropdown and price slider are filled from the data → `file_manager.load_favorites()` reads `favorites.txt` → every listing is shown as a card, with a gold ★ on favorites.
+2. ✅ **Search:** User sets the sidebar filters → clicks **Search** → `on_search_click()` reads them ("Any" → no filter, "5+" → 5) → `data_manager.filter_properties()` returns a filtered DataFrame → `display_properties()` draws the cards and `update_stats()` fills the summary line from `compute_stats()`.
+3. ✅ **Reset:** **Reset filters** sets every filter back to its default and shows all listings again.
+4. ✅ **Property details:** User clicks **View details** on a card → `data_manager.compute_property_stats()` compares that listing with its city and the whole dataset → a popup shows its photo and statistics.
+5. ✅ **Overall statistics:** User clicks **View statistics** → `data_manager.compute_stats()` and `compute_city_stats()` summarize the listings currently shown → a popup shows the summary and the average price by city.
+6. ✅ **Image pane:** the details popup's `PhotoPanel` reads the listing's `ImageFileName` → `image_handler.load_property_image()` opens it (or a placeholder) → `fit_within()` scales it to the pane.
+7. ✅ **Edit photo:** **Upload Photo** → `filedialog.askopenfilename` → `image_handler.load_image()` validates and opens it. **Watermark** → `image_handler.add_watermark()` draws the banner. **Save image** → `filedialog.asksaveasfilename` → `image_handler.save_image()`.
+8. ✅ **Export:** User clicks **Export CSV** / **Generate Report** → `filedialog.asksaveasfilename` (suggests `output/`) → `file_manager.export_results_csv()` / `write_report()` writes the current results (the report also includes the filters of the last search).
+9. ✅ **Favorites:** User clicks a ☆ → `toggle_favorite()` adds/removes the ID → `file_manager.save_favorites()` writes `favorites.txt` right away (so nothing is lost when the app closes) → every star showing that property is updated. **Favorites only** + **Search** → `data_manager.filter_favorites()` keeps only those IDs.
 
 ### Pseudocode (Search)
 ```
 ON search_button_click:
-    max_price  ← read price input
-    city       ← read city dropdown
-    min_beds   ← read bedrooms input
-
-    IF max_price is empty OR not a number:
-        show error "Please enter a valid price"
+    IF no data was loaded:
+        show error "No property data is loaded"
         STOP
+
+    city       ← read city dropdown
+    max_price  ← read price slider
+    min_beds   ← read bedrooms menu   ("Any" → no filter, "5+" → 5)
+    min_baths  ← read bathrooms menu  ("Any" → no filter, "5+" → 5)
 
     results ← df WHERE Price <= max_price
                  AND (city == "All" OR City == city)
-                 AND Bedrooms >= min_beds
+                 AND Bedrooms  >= min_beds   (if set)
+                 AND Bathrooms >= min_baths  (if set)
 
+    clear the old cards
+    update stats (count, avg price, avg $/sqft)
     IF results is empty:
-        show info "No properties match your criteria"
+        show "No properties match your criteria"
     ELSE:
-        fill table with results
-        update stats (count, avg price, avg $/sqft, avg by city)
+        draw one card per listing (3 per row)
 ```
 
 ### Lab Template Analysis
@@ -163,9 +192,9 @@ ON search_button_click:
 | Element | Description |
 |---|---|
 | **Problem** | Users need a fast, visual way to search and compare property listings. |
-| **Inputs** | `properties.csv`, user filters (max price, city, min bedrooms), image files, watermark text |
+| **Inputs** | `properties.csv`, user filters (max price, city, min bedrooms, min bathrooms), image files, watermark text |
 | **Known facts** | Every listing has an ID, Address, City, Price, Bedrooms, Bathrooms, SqFt, ImageFileName |
-| **Outputs** | Filtered results table, summary statistics, displayed/edited photos, CSV export, `inspection_report.txt`, saved favorites |
+| **Outputs** | Filtered property cards, summary statistics, displayed/edited photos, CSV export, `inspection_report.txt`, saved favorites |
 | **Process** | Load → validate input → filter → aggregate → display → export/persist |
 
 ---
@@ -178,32 +207,32 @@ ON search_button_click:
 ### 2. Get the project
 ```bash
 git clone <your-repo-url>
-cd real-estate-explorer
+cd python_final_project
 ```
 *(Or download and unzip the project folder.)*
 
 ### 3. (Optional) Create a virtual environment
 ```bash
-python -m venv venv
+python -m venv .venv
 # Windows
-venv\Scripts\activate
+.venv\Scripts\activate
 # macOS / Linux
-source venv/bin/activate
+source .venv/bin/activate
 ```
 
 ### 4. Install dependencies
 ```bash
 pip install pandas pillow customtkinter
 ```
-or
-```bash
-pip install -r requirements.txt
-```
+*(A `requirements.txt` is planned; until then use the command above.)*
 
 ### 5. Run the app
 ```bash
 python main.py
 ```
+The window opens **maximized** (full screen with the normal title bar). Use the window's restore button to make it smaller; the minimum size is 950 × 600.
+
+> On Windows, if `python` says `No module named 'pandas'`, you are using a different Python than the one you installed the libraries into. Activate `.venv` first, or run `py main.py`.
 
 ---
 
@@ -212,40 +241,50 @@ python main.py
 > ✏️ *Replace each placeholder with a real screenshot from `screenshots/`.*
 
 ### Step 1: Launch the app
-Run `python main.py`. The main window opens and the property dataset loads automatically.
+Run `python main.py`. The window opens maximized, the property dataset loads automatically, and every listing appears as a card.
 
 ![Main window](screenshots/01_main_window.png)
 
 ### Step 2: Search for properties
-1. Enter a **maximum price**.
-2. Choose a **city** from the dropdown (or "All").
-3. Set the **minimum number of bedrooms**.
-4. Click **Search**.
+1. Choose a **city** from the dropdown (or "All").
+2. Drag the **Max price** slider.
+3. Set the **minimum bedrooms** and **minimum bathrooms** (or leave "Any").
+4. Click **Search**. The cards update to show only the matching houses.
+5. Click **Reset filters** to see every listing again.
 
 ![Search results](screenshots/02_search.png)
 
 ### Step 3: Review the statistics
-The summary panel updates with the number of listings, average price, average price per sq ft, and average price by city.
+- The line under the title updates with the number of listings, the average price, and the average price per sq ft.
+- Click **View statistics** in the sidebar for the full summary of the listings currently shown, including the **average price by city** table. Press **Close** or `Esc` to close it.
 
 ![Statistics](screenshots/03_stats.png)
 
-### Step 4: View a property photo
-Click any row in the results table. The property's photo appears in the image pane, scaled to fit.
+### Step 4: View a property's details
+Click **View details** on any card. A popup shows the property's photo (scaled to fit) and its statistics: price per sq ft, how it compares to its city's average, and its price rank. Press **Close** or `Esc` to close it.
 
 ![Photo viewer](screenshots/04_photo.png)
 
 ### Step 5: Upload or watermark a photo
-- Click **Upload Photo** to choose a different image from your computer.
-- Click **Watermark**, pick or type the text (e.g., `INSPECTED`), then save the edited image.
+In the **View details** popup, under the photo:
+1. *(Optional)* Click **Upload Photo** and choose a `.jpg` / `.jpeg` / `.png` from your computer. Other file types show an error and the photo stays the same.
+2. Pick a watermark from the list (`INSPECTED`, `FOR SALE`, `SOLD`, `UNDER CONTRACT`) or type your own text, then click **Watermark**.
+3. Click **Save image**, choose where to save it (the `output/` folder is suggested), and click **Save**. A message confirms where the file was saved.
+4. Click **Reset** to go back to the listing's original photo.
 
 ![Watermark](screenshots/05_watermark.png)
 
 ### Step 6: Save favorites
-Select a property and click **Add to Favorites**. Favorites are still there the next time you open the app.
+1. Click the ☆ star next to **View details** on a card (or **Add to favorites** in the details popup). It turns into a gold ★.
+2. Click it again to remove the favorite.
+3. Turn on **Favorites only** in the sidebar and click **Search** to see only your favorites (the other filters still apply).
+4. Close and reopen the app: your favorites are still marked. They are stored in `favorites.txt` in the project folder.
 
 ### Step 7: Export results
-- **Export CSV** saves the current results table.
-- **Generate Report** creates `inspection_report.txt` with the listing details and statistics.
+Run a search first (or use all listings), then in the sidebar under **Analytics & Export**:
+- Click **Export CSV**, choose where to save it (`output/search_results.csv` is suggested), and click **Save**. A message tells you how many listings were exported.
+- Click **Generate Report**, choose where to save it (`output/inspection_report.txt` is suggested), and click **Save**. Click **Yes** to open the report.
+- Press **Cancel** in either dialog to go back without saving anything.
 
 ![Report](screenshots/06_report.png)
 
@@ -253,7 +292,7 @@ Select a property and click **Add to Favorites**. Favorites are still there the 
 
 ## 🗂️ Dataset Format
 
-`data/properties.csv` holds 15–20 mock listings with these columns:
+`properties.csv` (in the project's root folder) holds 20 mock listings in Miami, Orlando, Tampa, Jacksonville, and Fort Lauderdale, with these columns:
 
 | Column | Type | Example |
 |---|---|---|
@@ -302,21 +341,38 @@ and that each of those files exists inside the `images/` folder with **exactly t
 - `groupby()` and `mean()` handle the statistics (such as average price by city) without hand-written loops.
 
 ### Image handling: Pillow
-- `Image.thumbnail()` resizes while **keeping the aspect ratio**, so photos are never stretched.
-- `ImageDraw` + `ImageFont` add the text watermark.
-- `CTkImage` / `ImageTk` turn a PIL image into something the GUI can display.
+- ✅ Card photos use `ImageOps.fit()`, which crops each photo to the same 260 × 160 size **without stretching**. The source photos have different shapes, so this keeps every card the same size.
+- ✅ Each photo is loaded once and kept in a cache, so repeated searches stay fast.
+- ✅ The image pane uses `Image.thumbnail()` (in `fit_within()`), which shrinks the **whole** photo to fit 420 × 300 while keeping its aspect ratio, so nothing is cropped or stretched.
+- ✅ The watermark is drawn on a transparent layer with `ImageDraw` + `ImageFont` (a semi-transparent black banner with white text) and merged with `Image.alpha_composite()`. The font size depends on the photo's width and shrinks until the text fits, so short and long texts both look right.
+- ✅ The watermark is always applied to the un-watermarked photo, so clicking **Watermark** again replaces it instead of stacking.
+- ✅ Edits are made on the full-size photo, so the saved file keeps its original resolution.
+- ✅ `ImageOps.exif_transpose()` rotates phone photos correctly when they are uploaded.
+- ✅ `ImageDraw` draws the placeholder image for missing photos.
+- `CTkImage` turns a PIL image into something the GUI can display.
 
 ### Error-handling strategy
-- **Validate before processing:** inputs are checked before any pandas query runs.
-- **`try` / `except`** around every file operation (`FileNotFoundError`, `pd.errors.EmptyDataError`, `PIL.UnidentifiedImageError`).
+- **Validate before processing:** `load_data()` checks the columns and numeric values before any filtering; the sidebar uses a slider and option menus, so the user cannot type invalid values.
+- **Modules raise, the GUI shows:** `data_manager`, `image_handler`, and `file_manager` raise `FileNotFoundError` / `ValueError` with a readable message, and `gui.py` catches it and shows it in a `messagebox`.
+- **`try` / `except`** around file operations (`FileNotFoundError`, `pd.errors.EmptyDataError`, `pd.errors.ParserError`, `PIL.UnidentifiedImageError` / `OSError` for images, `PermissionError` / `OSError` when saving files).
 - **Fail gracefully:** errors show a message box instead of crashing; a missing photo shows a placeholder.
 
-### Persistence: JSON + TXT
-- `config.json` stores structured preferences (last city, theme, etc.) and is easy to read back.
-- `favorites.txt` stores one property ID per line, which keeps it simple and readable by a person.
+### Export formats: CSV + TXT
+- The CSV export uses the same columns as `properties.csv`, so it opens in Excel and can be loaded back by the app. It is saved as UTF-8 with a BOM so Excel shows accented city names correctly.
+- The report is plain text with fixed-width columns (78 characters per line), so it is readable in any text editor and prints cleanly.
+- The report records the filters of the last **Search**, so it is clear which criteria produced the listed properties.
+
+### Persistence: favorites.txt
+- `favorites.txt` stores one property ID per line, which keeps it simple and readable by a person. The PDF allows `favorites.txt` **or** `config.json`; a plain list of IDs needs no JSON structure.
+- The file is saved on **every** star click instead of only when the app closes, so favorites are not lost if the app is closed unexpectedly.
+- A missing file means "no favorites yet", and lines that are not numbers are skipped, so a hand-edited or damaged file never stops the app from starting.
+
+### Window: opens maximized
+- The window opens maximized (`state("zoomed")`) so the card grid has as much room as possible, while keeping the title bar so the user can still minimize, restore, or close it.
 
 ### Modular design
 - Each module has one responsibility (GUI, data, images, files), so code is easier to test, debug, and divide between team members.
+- All colors and fonts in `gui.py` are constants at the top of the file, so the look can be changed in one place.
 
 ---
 
@@ -329,20 +385,20 @@ and that each of those files exists inside the `images/` folder with **exactly t
 | T1 | Load valid CSV | Start the app with a correct `properties.csv` | All listings load; city dropdown fills in | | ☐ Pass ☐ Fail |
 | T2 | Missing CSV file | Rename/remove `properties.csv`, start the app | Error message box; app does not crash | | ☐ Pass ☐ Fail |
 | T3 | Invalid / corrupted CSV | Use a CSV with missing columns or bad data | Error message explaining the problem | | ☐ Pass ☐ Fail |
-| T4 | Valid multi-filter search | Max price 200000, City = Managua, Min beds 2 | Only matching rows shown; stats update | | ☐ Pass ☐ Fail |
-| T5 | Search with empty fields | Leave price empty, click Search | Warning: "Please enter a valid price" | | ☐ Pass ☐ Fail |
-| T6 | Non-numeric input | Type `abc` in price | Validation error message | | ☐ Pass ☐ Fail |
-| T7 | Zero results | Max price = 1000 | Info message "No properties found"; table cleared | | ☐ Pass ☐ Fail |
+| T4 | Valid multi-filter search | City = Miami, Max price 650000, Min beds 3 | Only matching rows shown; stats update | | ☐ Pass ☐ Fail |
+| T5 | Search with empty fields | Leave price empty, click Search *(only applies if a price text entry is added; the slider cannot be empty)* | Warning: "Please enter a valid price" | | ☐ Pass ☐ Fail |
+| T6 | Non-numeric input | Type `abc` in price *(same note as T5)* | Validation error message | | ☐ Pass ☐ Fail |
+| T7 | Zero results | Lowest max price + Min beds 5+ | "No properties match your criteria"; cards cleared | | ☐ Pass ☐ Fail |
 | T8 | Statistics accuracy | Compare app stats with a manual calculation | Values match | | ☐ Pass ☐ Fail |
-| T9 | Display photo | Select a listing | Correct photo shown, not distorted | | ☐ Pass ☐ Fail |
-| T10 | Missing image file | Select a listing whose image is missing | Placeholder image / warning | | ☐ Pass ☐ Fail |
-| T11 | Upload supported image | Upload a `.jpg` / `.png` | Image displayed and scaled | | ☐ Pass ☐ Fail |
-| T12 | Upload unsupported format | Upload a `.txt` or `.pdf` | Error: unsupported format | | ☐ Pass ☐ Fail |
-| T13 | Apply watermark & save | Watermark "INSPECTED", save | Saved file shows the watermark | | ☐ Pass ☐ Fail |
-| T14 | Export CSV | Click Export CSV, choose a location | CSV contains the filtered rows | | ☐ Pass ☐ Fail |
-| T15 | Generate report | Click Generate Report | `inspection_report.txt` created and formatted | | ☐ Pass ☐ Fail |
-| T16 | Cancel file dialog | Open a save dialog and press Cancel | Nothing happens; no error | | ☐ Pass ☐ Fail |
-| T17 | Favorites persistence | Add a favorite, close and reopen the app | Favorite is still listed | | ☐ Pass ☐ Fail |
+| T9 | Display photo | Look at the cards; click **View details** | Correct photo shown, not distorted | | ☐ Pass ☐ Fail |
+| T10 | Missing image file | Remove a photo from `images/` and start the app | Placeholder image / warning | | ☐ Pass ☐ Fail |
+| T11 | Upload supported image | **View details** → **Upload Photo** → choose a `.jpg` / `.png` | Image displayed and scaled | | ☐ Pass ☐ Fail |
+| T12 | Upload unsupported format | **Upload Photo** → choose "All files" → pick a `.txt` or `.pdf` | Error: unsupported format | | ☐ Pass ☐ Fail |
+| T13 | Apply watermark & save | Pick "INSPECTED" → **Watermark** → **Save image** | Saved file shows the watermark | | ☐ Pass ☐ Fail |
+| T14 | Export CSV | Search (e.g. Miami, 3+ bedrooms) → **Export CSV** → choose a location | CSV contains the filtered rows | | ☐ Pass ☐ Fail |
+| T15 | Generate report | **Generate Report** → choose a location | `inspection_report.txt` created with filters, statistics, city table, and listings | | ☐ Pass ☐ Fail |
+| T16 | Cancel file dialog | Click **Upload Photo**, **Save image**, **Export CSV**, or **Generate Report** and press Cancel | Nothing happens; no error | | ☐ Pass ☐ Fail |
+| T17 | Favorites persistence | Click ☆ on a card, close and reopen the app | The star is still gold; **Favorites only** shows it | | ☐ Pass ☐ Fail |
 
 ---
 
@@ -350,6 +406,10 @@ and that each of those files exists inside the `images/` folder with **exactly t
 
 - Dataset is mock data stored locally; there is no live listing API.
 - Searching by address or keyword is not supported yet.
+- The card grid always uses 3 columns, whatever the window width.
+- An uploaded photo is only used in the popup; it does not replace the listing's photo on its card.
+- Exports always use the listings currently shown; there is no way to pick individual listings yet.
+- User preferences (e.g. last filters used) are not saved yet; `config.json` could be added for that.
 - **Possible improvements:**
   - Map view showing property locations
   - Price-distribution charts with `matplotlib`
@@ -363,7 +423,7 @@ and that each of those files exists inside the `images/` folder with **exactly t
 | Member | Responsibilities |
 |---|---|
 | Fernando Arguello | `<e.g., pandas data layer, image processing, architecture>` |
-| `<Partner Name>` | `<e.g., GUI layout, documentation, testing>` |
+| Diederick Gadea | `<e.g., GUI layout, documentation, testing>` |
 
 ---
 

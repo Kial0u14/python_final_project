@@ -1,5 +1,9 @@
-import pandas as pd
+from gui import App
 
-df = pd.read_csv("properties.csv")
+def main():
+    app = App()      
+    app.mainloop()   
 
-print(df)
+
+if __name__ == "__main__":
+    main()

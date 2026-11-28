@@ -141,6 +141,11 @@ def filter_properties(df, max_price=None, city=ALL_CITIES, min_beds=None,
     return df[mask].reset_index(drop=True)
 
 
+def filter_favorites(df, favorite_ids):
+    """Keep only the listings whose ID is in favorite_ids (used by 'Favorites only')."""
+    return df[df["ID"].isin(favorite_ids)].reset_index(drop=True)
+
+
 # ---------------------------------------------------------------------------
 # 5. Sorting (README: "Results appear in a sortable table")
 # ---------------------------------------------------------------------------
@@ -189,6 +194,62 @@ def compute_stats(df):
         "avg_bathrooms": round(float(df["Bathrooms"].mean()), 2),
         "max_bath": float(df["Bathrooms"].max()),
         "avg_by_city": avg_by_city,
+    }
+
+
+def compute_city_stats(df):
+    """
+    One row per city for the "Average price by city" table (README: Analytics).
+    Columns: City, Listings, AvgPrice, AvgPriceSqFt. Returns an empty DataFrame if df is empty.
+    """
+    columns = ["City", "Listings", "AvgPrice", "AvgPriceSqFt"]
+    if df.empty:
+        return pd.DataFrame(columns=columns)
+
+    data = df.assign(PriceSqFt=df["Price"] / df["SqFt"])
+    city_stats = data.groupby("City").agg(
+        Listings=("ID", "count"),
+        AvgPrice=("Price", "mean"),
+        AvgPriceSqFt=("PriceSqFt", "mean"),
+    ).round(2).reset_index()
+    return city_stats[columns]
+
+
+def compute_property_stats(df, property_id):
+    """
+    Statistics for ONE listing, compared against the rest of the dataset.
+    df should be the full dataset so the comparison uses the whole market.
+
+    Returns a dict with the listing's own values plus:
+        price_per_sqft, city_avg_price, city_avg_price_sqft, city_listings,
+        diff_vs_city_pct (+ = more expensive than the city average),
+        price_rank (1 = cheapest) and total_listings.
+    """
+    listing = get_by_id(df, property_id)
+
+    city_df = df[df["City"] == listing["City"]]
+    city_avg_price = float(city_df["Price"].mean())
+    city_avg_sqft = float((city_df["Price"] / city_df["SqFt"]).mean())
+
+    # rank(method="min"): houses with the same price share the same position
+    price_rank = int(df["Price"].rank(method="min")[df["ID"] == listing["ID"]].iloc[0])
+
+    return {
+        "id": int(listing["ID"]),
+        "address": listing["Address"],
+        "city": listing["City"],
+        "price": float(listing["Price"]),
+        "bedrooms": int(listing["Bedrooms"]),
+        "bathrooms": float(listing["Bathrooms"]),
+        "sqft": int(listing["SqFt"]),
+        "image": listing["ImageFileName"],
+        "price_per_sqft": round(float(listing["Price"]) / int(listing["SqFt"]), 2),
+        "city_avg_price": round(city_avg_price, 2),
+        "city_avg_price_sqft": round(city_avg_sqft, 2),
+        "city_listings": int(len(city_df)),
+        "diff_vs_city_pct": round((float(listing["Price"]) - city_avg_price) / city_avg_price * 100, 1),
+        "price_rank": price_rank,
+        "total_listings": int(len(df)),
     }
 
 
