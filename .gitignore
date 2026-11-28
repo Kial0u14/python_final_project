@@ -1,0 +1,10 @@
+# Python bytecode (generated automatically when the app runs)
+__pycache__/
+*.pyc
+
+# Local virtual environment
+.venv/
+
+# Files the app generates on each computer
+output/
+favorites.txt
