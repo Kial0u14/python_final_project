@@ -2,27 +2,10 @@
 
 **Keiser University — Python Programming, Fall 2026 · Final Project**
 
-**Authors:** Fernando Arguello · `<Partner Name>`
-**Instructor:** `<Instructor Name>`
+**Authors:** Fernando Arguello · Diederick Gadea
+**Instructor:** Miss Tania Castro
 **Submission date:** `<Date>`
 
----
-
-## 📌 Table of Contents
-
-1. [Overview](#-overview)
-2. [Features](#-features)
-3. [Tech Stack](#-tech-stack)
-4. [Project Structure](#-project-structure)
-5. [Software Architecture](#-software-architecture)
-6. [Setup & Installation](#-setup--installation)
-7. [User Guide](#-user-guide)
-8. [Dataset Format](#-dataset-format)
-9. [Technical Design Decisions](#-technical-design-decisions)
-10. [Test & Verification Matrix](#-test--verification-matrix)
-11. [Known Limitations & Future Work](#-known-limitations--future-work)
-
----
 
 ## 🧭 Overview
 
@@ -30,9 +13,7 @@ The **Interactive Real Estate & Property Explorer** is a desktop application tha
 
 The project brings together four core areas of Python programming:
 
-| Area | Library | What it does in the app |
-|---|---|---|
-| Graphical User Interface | `customtkinter` / `tkinter` | Input controls, results table, image pane, buttons, message boxes |
+| Graphical User Interface | `customtkinter` | Input controls, results table, image pane, buttons, message boxes |
 | Data Analysis | `pandas` | Loads `properties.csv`, filters on multiple conditions at once, computes statistics |
 | Image Processing | `Pillow (PIL)` | Loads and resizes property photos without distortion, adds watermarks, saves edited images |
 | File I/O & Persistence | `filedialog`, `csv`, `json` | Open/save dialogs, CSV/TXT report export, saved favorites and settings |
@@ -105,8 +86,9 @@ real-estate-explorer/
 │   └── properties.csv      # Master dataset (15–20 mock listings)
 │
 ├── images/                 # Property photos (.jpg / .png)
-│   ├── house01.jpg
-│   └── ...
+│   ├── house1.jpg          # Photo for the listing with ID 1
+│   ├── house2.jpg
+│   └── ...                 # house3.jpg, house4.jpg, ...
 │
 ├── output/                 # Generated reports and edited images
 │   ├── inspection_report.txt
@@ -275,22 +257,32 @@ Select a property and click **Add to Favorites**. Favorites are still there the 
 
 | Column | Type | Example |
 |---|---|---|
-| `ID` | int | `101` |
-| `Address` | str | `123 Palm Ave` |
-| `City` | str | `Managua` |
-| `Price` | float | `185000` |
+| `ID` | int | `1` |
+| `Address` | str | `120 Palm Grove Ave` |
+| `City` | str | `Miami` |
+| `Price` | float | `425000` |
 | `Bedrooms` | int | `3` |
 | `Bathrooms` | float | `2` |
 | `SqFt` | int | `1650` |
-| `ImageFileName` | str | `house01.jpg` |
+| `ImageFileName` | str | `house1.jpg` |
 
 **Sample rows:**
 ```csv
 ID,Address,City,Price,Bedrooms,Bathrooms,SqFt,ImageFileName
-101,123 Palm Ave,Managua,185000,3,2,1650,house01.jpg
-102,45 Lake View Rd,Granada,240000,4,3,2100,house02.jpg
-103,9 Colonial St,León,132000,2,1,980,house03.jpg
+1,120 Palm Grove Ave,Miami,425000,3,2,1650,house1.jpg
+2,48 Coral Way,Miami,610000,4,3,2300,house2.jpg
+3,905 Bayshore Dr,Miami,289000,2,2,1100,house3.jpg
 ```
+
+### 🖼️ Image naming convention
+The app assumes that the `ImageFileName` values in the CSV follow the pattern
+**`house1.jpg`, `house2.jpg`, `house3.jpg`, …**, where the number matches the listing's `ID`,
+and that each of those files exists inside the `images/` folder with **exactly the same name**.
+
+- Use lowercase `house`, no leading zeros (`house1.jpg`, not `house01.jpg`), and the `.jpg` extension.
+- The name in the CSV and the file on disk must match exactly. Windows ignores upper/lower case, but macOS and Linux do not, so `House1.jpeg` would not be found on those systems.
+- If a listing's image file is missing, the app shows a placeholder image instead of crashing.
+- To add a new property, add a row with the next `ID` (e.g. `21`) and put its photo in `images/` as `house21.jpg`.
 
 ---
 
