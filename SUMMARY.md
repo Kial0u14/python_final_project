@@ -9,6 +9,8 @@
 
 ---
 
+> 🆕 **Update 2026-11-29:** sections 1–5 describe the work up to the first version of this document (line counts and commit warnings are from then). Section 6 has the current status.
+
 ## Contents
 
 1. [Where the project started](#1-where-the-project-started)
@@ -121,7 +123,9 @@ Study the files in this order: `data_manager` → `image_handler` → `file_mana
 | Function | What it does | Where it is used |
 |---|---|---|
 | `validate_columns(df)` | Raises `ValueError` listing any missing required columns. | `load_data()` |
-| `load_data(path)` | Reads the CSV, then checks: file exists, not empty, readable, required columns present, numeric columns really numeric (reports the bad row numbers). Cleans text and sets int types. | App startup |
+| `load_data(path)` | Reads the CSV inside `try/except`, turning every problem into `FileNotFoundError` / `ValueError`. | App startup, import |
+| `clean_data(df)` / `check_rows()` | Checks: not empty, no extra values, required and unique columns, numeric values, price and size above zero, address and city present, unique IDs. Reports the bad row numbers. | `load_data()` |
+| `import_csv(path)` | Only accepts `.csv`, then calls `load_data()`. | Import CSV button |
 | `get_cities(df)` | `["All"]` + sorted unique cities, for the dropdown. | Sidebar |
 | `parse_search_inputs(price, beds)` | Converts typed text to numbers ("Please enter a valid price."). **Not used yet**: the GUI uses a slider. Ready if a text entry is added. | — |
 | `filter_properties(df, max_price, city, min_beds, min_bath, min_sqft)` | **Multi-condition filter** with a boolean mask: starts with all `True` and applies `mask &= condition` for every filter that is set. | Search |
@@ -169,6 +173,7 @@ Study the files in this order: `data_manager` → `image_handler` → `file_mana
 
 | Group | Methods | Notes |
 |---|---|---|
+| Import | `on_import_csv_click`, `refresh_filter_options` | Replaces `self.df`, clears the image cache, refills the filters. On error keeps the old data. |
 | Startup | `__init__`, `maximize_window`, `load_properties` | Loads data and favorites, builds the layout, shows all cards. `after(0, maximize_window)` because CustomTkinter resets the window size right after creating it. |
 | Layout | `build_sidebar`, `build_main_area` | Sidebar = filters + **Analytics & Export** buttons. Main area = title, summary line, scrollable card grid. |
 | Search | `on_search_click`, `on_reset_click`, `menu_to_number`, `update_price_label` | `menu_to_number`: "Any" → `None`, "5+" → 5. Saves `self.current_filters` for the report. |
@@ -210,61 +215,45 @@ Study the files in this order: `data_manager` → `image_handler` → `file_mana
 | `images/` folder with matching photos | ✅ 20/20 photos found | `images/` |
 | Report: architecture, setup, design choices, test matrix | ✅ written in `README.md` | `README.md` |
 | Report: **user guide with screenshots** | ❌ **screenshots missing** | see section 6 |
-| Report: **test matrix with observed outputs** | ❌ **columns empty** | see section 6 |
-| Setup instructions (`pip install pandas pillow customtkinter`) | ✅ (`requirements.txt` missing) | `README.md` |
+| Report: test matrix with observed outputs | ✅ filled in from automated runs (check by hand) | `README.md` |
+| Setup instructions (`pip install pandas pillow customtkinter`) | ✅ (`requirements.txt` included) | `README.md` |
 
 ---
 
 ## 6. Pending work (to do before submitting)
 
+**Submission date: November 30, 2026.**
+
+### ✅ Done since the first version of this document
+- `.gitignore` added and `__pycache__` removed from the repository.
+- CSV "extra values" crash fixed: `load_data()` now uses `try/except` and `clean_data()` validates the file.
+- **Import CSV** button: `dm.import_csv()` + `gui.on_import_csv_click()` replace the loaded data.
+- `requirements.txt` created.
+- Test matrix T1–T18 filled in from automated runs; repository URL and date added to the README.
+
 ### 🔴 Must do
-
-| # | Task | Details | Suggested owner |
-|---|---|---|---|
-| 1 | **Commit and push the current work** | Most of the work is uncommitted (see the warning in section 3). Also add a `.gitignore` with `__pycache__/`, `.venv/`, `output/`, and `favorites.txt`, so personal and generated files are not committed. | Fernando (now) |
-| 2 | **Take the user-guide screenshots** | Create `screenshots/` and save `01_main_window.png`, `02_search.png`, `03_stats.png`, `04_photo.png`, `05_watermark.png`, `06_report.png` (names already used in the README). Then delete the ✏️ note in the User Guide. | Partner |
-| 3 | **Fill in the Test & Verification Matrix** (README, T1–T17) | Run each test by hand and write the **Observed Output** and **Pass/Fail**. Section 7 shows what we already saw so you know what to expect. | Partner |
-| 4 | **Fix the CSV "extra values" bug** | A CSV row with more values than the header (e.g. `1,a,Miami,1,3,2,1000,h.jpg,EXTRA`) crashes `load_data()` with a `TypeError`. pandas treats the extra values as row labels, so `i + 2` in the bad-row message fails. Fix: read with `index_col=False` or check `len(df.columns)`, and turn it into a `ValueError`. Re-test T3. | Fernando (refactor) |
-| 5 | **Create `requirements.txt`** | `pandas`, `pillow`, `customtkinter` (versions in use: pandas 3.1.1, Pillow 13.0.0, customtkinter 6.0.0). Then remove the "planned" note in README Setup. | Either |
-| 6 | **Finish the README placeholders** | `Submission date: <Date>`, `git clone <your-repo-url>`, the **Team & Contributions** table (real responsibilities), the Lab Template Analysis (fill from your Problem Analysis deliverable), and remove the remaining ✏️ notes (lines with "✏️"). | Both |
-
-### 🟡 Should check
-
 | # | Task | Details |
 |---|---|---|
-| 7 | Ask the instructor whether **cards** count as the "table or list view". | If not, add a simple table (e.g. `ttk.Treeview`) as a second view. |
-| 8 | Test on the **partner's computer**. | Different screen size, scaling, and Python install. Confirm `py main.py` works after `pip install pandas pillow customtkinter`. |
-| 9 | Decide the README name for the "average price per sq ft" method. | Average of each house's `Price / SqFt` (what we do) vs. total price ÷ total sq ft. Know which one and why. |
-| 10 | Clean up the README's "Known Limitations" before submitting. | It should only list real limitations. |
+| 1 | **Commit and push** the latest changes | Then the partner runs `git pull`. |
+| 2 | **Screenshots** | Create `screenshots/` with `01_main_window.png` … `06_report.png` (names used in the README). |
+| 3 | **Check the test matrix by hand** | The results come from a script with simulated dialogs; try the steps yourselves before the defense. |
+| 4 | **Finish the README** | Team & Contributions table, Lab Template Analysis, remove the ✏️ notes. |
 
-### 🟢 Optional improvements (only if there is time)
+### 🟡 Should check
+- Ask the instructor whether **cards** count as the "table or list view".
+- Run the app on the partner's computer (`pip install -r requirements.txt`, `python main.py`).
+- At the minimum window size (950 × 600) **Generate Report** and **Export CSV** are cut off. Present with the window maximized, or raise `minsize` in `gui.py`.
 
-- **Sorting** buttons (price / sq ft) using the existing `dm.sort_properties()`.
-- **Minor:** the "Max price" label does not update when the slider is moved **from code** (dragging works).
-- Save preferences (last filters, theme) to `config.json`.
-- Let an uploaded photo replace the listing's photo on its card.
-- Cards adapt the number of columns to the window width (currently fixed at 3).
+### 🟢 Optional
+- Sorting buttons (`dm.sort_properties()` already exists).
+- Make the "Max price" label update when the slider is moved from code.
+- Cards adapt the number of columns to the window width.
 
 ---
 
 ## 7. How the work was tested
 
-Every step was tested with scripts that drive the real app and with screenshots. Results from the latest runs:
-
-| Area | What was checked | Result |
-|---|---|---|
-| Data loading | Valid CSV (20 rows, 8 columns); missing file; empty file; missing columns; non-numeric price; header only | ✅ all show a clear error, no crash |
-| Data loading | Row with extra values | ❌ crash (pending task #4) |
-| Filtering | 720 filter combinations compared against a manual calculation | ✅ 0 mismatches |
-| Statistics | count, avg price, avg $/sq ft, avg by city, per-property comparison vs. manual calculation | ✅ match |
-| Cards | All 20 shown at startup; search shows exactly the matching cards; zero results message; missing photo → placeholder | ✅ |
-| Popups | Details and statistics open, fit the screen, close with Close/Esc; zero results → info message | ✅ |
-| Photos | Upload jpg/png (incl. transparent PNG); reject `.txt` and fake `.png`; watermark (and replace); long text fits; save JPG/PNG at full size; cancel dialogs; reset | ✅ |
-| Export | CSV has exactly the filtered rows and loads back; report contains filters, stats, city table, all listings, fits 78 chars; cancel; zero results; file locked by another program → error message | ✅ |
-| Favorites | Toggle saves immediately; card and popup stay in sync; favorites only (+ other filters); damaged `favorites.txt` handled; **close and reopen keeps favorites** (T17) | ✅ |
-| Window | Opens maximized; `main.py` works from any folder | ✅ |
-
-**To re-test by hand:** follow the steps in the README's Test & Verification Matrix (T1–T17).
+Latest run (2026-11-29): **52 of 52 checks passed**, covering README tests T1–T18 against the real app, with file dialogs and message boxes simulated. T5 and T6 only apply to `parse_search_inputs()` because the app uses a slider. See the README's Test & Verification Matrix for the observed outputs.
 
 ---
 

@@ -4,7 +4,7 @@
 
 **Authors:** Fernando Arguello · Diederick Gadea
 **Instructor:** Miss Tania Castro
-**Submission date:** `<Date>`
+**Submission date:** November 30, 2026
 
 
 ## 🧭 Overview
@@ -65,6 +65,12 @@ For the current filtered results, the summary line under the title shows:
   - ✅ **Reset**: goes back to the listing's original photo
 - Uploading or watermarking only changes the photo in the popup; the listing's file in `images/` is never overwritten.
 
+### 📥 Import CSV
+- ✅ **Import CSV** (top right of the window) loads any `.csv` with the same 8 columns through a native file dialog. The cards, city list, price slider, statistics and exports then use the imported data.
+- ✅ An invalid or corrupted file shows an error and the current data stays loaded.
+- Photos for imported listings are looked up in `images/` by `ImageFileName`; missing ones show the placeholder.
+- The import lasts until the app is closed; the next start loads `properties.csv` again.
+
 ### 💾 Export & Persistence
 Both buttons are in the sidebar under **Analytics & Export** and use the listings currently shown:
 - ✅ **Export CSV**: saves the current results as a CSV with the same columns as `properties.csv` (suggested: `output/search_results.csv`). The exported file can be loaded back by the app.
@@ -73,7 +79,7 @@ Both buttons are in the sidebar under **Analytics & Export** and use the listing
 - ✅ Favorites are marked with "★ FAVORITE" in the inspection report.
 
 ### ⚠️ Error Handling
-- ✅ Message box for a missing or corrupted CSV (empty file, missing columns, non-numeric values); the app keeps running
+- ✅ Message box for a missing or corrupted CSV (empty file, missing columns, rows with extra values, unclosed quotes, wrong text encoding, non-numeric values, price or size of zero, missing address/city, repeated IDs); the app keeps running
 - ✅ "No properties match your criteria" message when a search finds nothing
 - ✅ Placeholder image when a property photo is missing or unreadable
 - ✅ `data_manager.parse_search_inputs()` validates typed price/bedroom text (ready for when a text entry is added)
@@ -91,7 +97,7 @@ Both buttons are in the sidebar under **Analytics & Export** and use the listing
 - **customtkinter**: modern-looking wrapper around Tkinter
 - **pandas**: data loading, filtering, and aggregation
 - **Pillow**: image loading, resizing, and drawing
-- **Standard library**: `tkinter.filedialog`, `tkinter.messagebox`, `json`, `os` / `pathlib`
+- **Standard library**: `tkinter.filedialog`, `tkinter.messagebox`, `os`
 
 ---
 
@@ -117,7 +123,8 @@ python_final_project/
 ├── output/                 # Suggested folder for search_results.csv, inspection_report.txt, edited photos
 ├── favorites.txt           # Favorite property IDs, one per line (created on the first ★ click)
 ├── screenshots/            # 🚧 Images used in this README
-├── requirements.txt        # 🚧 pandas, pillow, customtkinter
+├── requirements.txt        # pandas, pillow, customtkinter
+├── .gitignore              # Keeps generated files out of git
 ├── SUMMARY.md              # Team notes: changes made, code guide, pending work
 └── README.md
 ```
@@ -143,7 +150,7 @@ The app is split into separate modules, each with one job. The GUI layer **never
               │      │       │
    ┌──────────▼┐ ┌───▼──────┐ ┌▼──────────────┐
    │data_manager│ │image_    │ │ file_manager  │
-   │  (pandas)  │ │handler   │ │ (I/O, JSON,   │
+   │  (pandas)  │ │handler   │ │ (I/O,         │
    │            │ │ (Pillow) │ │  CSV, TXT)    │
    └─────┬──────┘ └────┬─────┘ └──────┬────────┘
          │             │              │
@@ -160,6 +167,8 @@ The app is split into separate modules, each with one job. The GUI layer **never
 7. ✅ **Edit photo:** **Upload Photo** → `filedialog.askopenfilename` → `image_handler.load_image()` validates and opens it. **Watermark** → `image_handler.add_watermark()` draws the banner. **Save image** → `filedialog.asksaveasfilename` → `image_handler.save_image()`.
 8. ✅ **Export:** User clicks **Export CSV** / **Generate Report** → `filedialog.asksaveasfilename` (suggests `output/`) → `file_manager.export_results_csv()` / `write_report()` writes the current results (the report also includes the filters of the last search).
 9. ✅ **Favorites:** User clicks a ☆ → `toggle_favorite()` adds/removes the ID → `file_manager.save_favorites()` writes `favorites.txt` right away (so nothing is lost when the app closes) → every star showing that property is updated. **Favorites only** + **Search** → `data_manager.filter_favorites()` keeps only those IDs.
+
+10. ✅ **Import:** **Import CSV** → `filedialog.askopenfilename` → `data_manager.import_csv()` validates the file and returns a DataFrame → `refresh_filter_options()` refills the city list and slider → every imported listing is shown. On an error, the previous data is kept.
 
 ### Pseudocode (Search)
 ```
@@ -206,7 +215,7 @@ ON search_button_click:
 
 ### 2. Get the project
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Kial0u14/python_final_project.git
 cd python_final_project
 ```
 *(Or download and unzip the project folder.)*
@@ -222,9 +231,9 @@ source .venv/bin/activate
 
 ### 4. Install dependencies
 ```bash
-pip install pandas pillow customtkinter
+pip install -r requirements.txt
 ```
-*(A `requirements.txt` is planned; until then use the command above.)*
+This installs `pandas`, `pillow` and `customtkinter`.
 
 ### 5. Run the app
 ```bash
@@ -280,7 +289,13 @@ In the **View details** popup, under the photo:
 3. Turn on **Favorites only** in the sidebar and click **Search** to see only your favorites (the other filters still apply).
 4. Close and reopen the app: your favorites are still marked. They are stored in `favorites.txt` in the project folder.
 
-### Step 7: Export results
+### Step 7: Import another CSV
+1. Click **Import CSV** (top right) and choose a `.csv` file with the same columns as `properties.csv`.
+2. A message confirms how many listings were imported, and the cards and filters update.
+3. If the file is invalid, an error explains why and the current listings stay on screen.
+4. To go back to the original data, import `properties.csv` again or restart the app.
+
+### Step 8: Export results
 Run a search first (or use all listings), then in the sidebar under **Analytics & Export**:
 - Click **Export CSV**, choose where to save it (`output/search_results.csv` is suggested), and click **Save**. A message tells you how many listings were exported.
 - Click **Generate Report**, choose where to save it (`output/inspection_report.txt` is suggested), and click **Save**. Click **Yes** to open the report.
@@ -336,7 +351,7 @@ and that each of those files exists inside the `images/` folder with **exactly t
 - *Alternatives considered:* PyQt (powerful but heavier and more complex), plain Tkinter (looks dated).
 
 ### Data parsing: pandas
-- `pd.read_csv()` loads the dataset in a single call and handles type conversion.
+- `pd.read_csv()` loads the dataset in a single call; `clean_data()` then validates it and converts the column types. The same checks protect the startup file and imported files.
 - Boolean masks make multi-condition filtering short and easy to read.
 - `groupby()` and `mean()` handle the statistics (such as average price by city) without hand-written loops.
 
@@ -378,27 +393,28 @@ and that each of those files exists inside the `images/` folder with **exactly t
 
 ## ✅ Test & Verification Matrix
 
-> ✏️ *Run each test yourself and fill in the **Observed Output** and **Result** columns honestly.*
+> Observed on 2026-11-29 (Windows 11, Python 3.14) with a script that drives the real app. File dialogs and message boxes were **simulated** by the script.
 
 | # | Test Case | Steps | Expected Output | Observed Output | Result |
 |---|---|---|---|---|---|
-| T1 | Load valid CSV | Start the app with a correct `properties.csv` | All listings load; city dropdown fills in | | ☐ Pass ☐ Fail |
-| T2 | Missing CSV file | Rename/remove `properties.csv`, start the app | Error message box; app does not crash | | ☐ Pass ☐ Fail |
-| T3 | Invalid / corrupted CSV | Use a CSV with missing columns or bad data | Error message explaining the problem | | ☐ Pass ☐ Fail |
-| T4 | Valid multi-filter search | City = Miami, Max price 650000, Min beds 3 | Only matching rows shown; stats update | | ☐ Pass ☐ Fail |
-| T5 | Search with empty fields | Leave price empty, click Search *(only applies if a price text entry is added; the slider cannot be empty)* | Warning: "Please enter a valid price" | | ☐ Pass ☐ Fail |
-| T6 | Non-numeric input | Type `abc` in price *(same note as T5)* | Validation error message | | ☐ Pass ☐ Fail |
-| T7 | Zero results | Lowest max price + Min beds 5+ | "No properties match your criteria"; cards cleared | | ☐ Pass ☐ Fail |
-| T8 | Statistics accuracy | Compare app stats with a manual calculation | Values match | | ☐ Pass ☐ Fail |
-| T9 | Display photo | Look at the cards; click **View details** | Correct photo shown, not distorted | | ☐ Pass ☐ Fail |
-| T10 | Missing image file | Remove a photo from `images/` and start the app | Placeholder image / warning | | ☐ Pass ☐ Fail |
-| T11 | Upload supported image | **View details** → **Upload Photo** → choose a `.jpg` / `.png` | Image displayed and scaled | | ☐ Pass ☐ Fail |
-| T12 | Upload unsupported format | **Upload Photo** → choose "All files" → pick a `.txt` or `.pdf` | Error: unsupported format | | ☐ Pass ☐ Fail |
-| T13 | Apply watermark & save | Pick "INSPECTED" → **Watermark** → **Save image** | Saved file shows the watermark | | ☐ Pass ☐ Fail |
-| T14 | Export CSV | Search (e.g. Miami, 3+ bedrooms) → **Export CSV** → choose a location | CSV contains the filtered rows | | ☐ Pass ☐ Fail |
-| T15 | Generate report | **Generate Report** → choose a location | `inspection_report.txt` created with filters, statistics, city table, and listings | | ☐ Pass ☐ Fail |
-| T16 | Cancel file dialog | Click **Upload Photo**, **Save image**, **Export CSV**, or **Generate Report** and press Cancel | Nothing happens; no error | | ☐ Pass ☐ Fail |
-| T17 | Favorites persistence | Click ☆ on a card, close and reopen the app | The star is still gold; **Favorites only** shows it | | ☐ Pass ☐ Fail |
+| T1 | Load valid CSV | Start the app with a correct `properties.csv` | All listings load; city dropdown fills in | All 20 listings shown; city list filled from the CSV | Pass |
+| T2 | Missing CSV file | Rename/remove `properties.csv`, start the app | Error message box; app does not crash | Error box shown; app stayed open (missing file simulated by pointing the loader to a wrong path) | Pass |
+| T3 | Invalid / corrupted CSV | Use a CSV with missing columns or bad data | Error message explaining the problem | 17 invalid files (empty, missing columns, extra values, unclosed quote, binary, repeated ID, etc.) all rejected with an error message | Pass |
+| T4 | Valid multi-filter search | City = Miami, Max price 650000, Min beds 3 | Only matching rows shown; stats update | Listings #1 and #2 shown; avg price $517,500. 720 filter combinations matched a manual calculation | Pass |
+| T5 | Search with empty fields | Leave price empty, click Search *(only applies if a price text entry is added; the slider cannot be empty)* | Warning: "Please enter a valid price" | Cannot happen in the app (slider). `parse_search_inputs()` returns "Please enter a valid price." | N/A |
+| T6 | Non-numeric input | Type `abc` in price *(same note as T5)* | Validation error message | Cannot happen in the app (slider). `parse_search_inputs()` rejects `abc` | N/A |
+| T7 | Zero results | Lowest max price + Min beds 5+ | "No properties match your criteria"; cards cleared | "No properties match your criteria" shown; cards cleared | Pass |
+| T8 | Statistics accuracy | Compare app stats with a manual calculation | Values match | 20 listings, avg price $415,500, avg $217.39/sq ft; matches manual calculation, including by city | Pass |
+| T9 | Display photo | Look at the cards; click **View details** | Correct photo shown, not distorted | 452 × 678 photo shown as 200 × 300 (same proportions) | Pass |
+| T10 | Missing image file | Remove a photo from `images/` and start the app | Placeholder image / warning | Listing with a missing photo shows the placeholder (tested with an imported CSV) | Pass |
+| T11 | Upload supported image | **View details** → **Upload Photo** → choose a `.jpg` / `.png` | Image displayed and scaled | `.jpg` and `.png` uploaded and displayed | Pass |
+| T12 | Upload unsupported format | **Upload Photo** → choose "All files" → pick a `.txt` or `.pdf` | Error: unsupported format | `.txt`, `.pdf` and a fake `.jpg` rejected with an error; photo unchanged | Pass |
+| T13 | Apply watermark & save | Pick "INSPECTED" → **Watermark** → **Save image** | Saved file shows the watermark | Watermarked file saved at the original resolution | Pass |
+| T14 | Export CSV | Search (e.g. Miami, 3+ bedrooms) → **Export CSV** → choose a location | CSV contains the filtered rows | CSV contained exactly listings #1 and #2 | Pass |
+| T15 | Generate report | **Generate Report** → choose a location | `inspection_report.txt` created with filters, statistics, city table, and listings | Report contained filters, statistics, city table and listings | Pass |
+| T16 | Cancel file dialog | Click **Upload Photo**, **Save image**, **Export CSV**, or **Generate Report** and press Cancel | Nothing happens; no error | No file written, no message, no error | Pass |
+| T17 | Favorites persistence | Click ☆ on a card, close and reopen the app | The star is still gold; **Favorites only** shows it | Favorite still marked after restart and shown by Favorites only | Pass |
+| T18 | Import CSV | Click **Import CSV**; choose a valid file, then a corrupted one | Valid file replaces the data; corrupted file shows an error and keeps the data | Cards, city list, slider, search and report used the imported data; bad files showed an error and kept the data | Pass |
 
 ---
 
@@ -407,6 +423,8 @@ and that each of those files exists inside the `images/` folder with **exactly t
 - Dataset is mock data stored locally; there is no live listing API.
 - Searching by address or keyword is not supported yet.
 - The card grid always uses 3 columns, whatever the window width.
+- At the minimum window size (950 × 600) the **Generate Report** and **Export CSV** buttons are cut off; use the maximized window.
+- Favorites are saved by ID, so an imported file that reuses the same IDs shows the same stars.
 - An uploaded photo is only used in the popup; it does not replace the listing's photo on its card.
 - Exports always use the listings currently shown; there is no way to pick individual listings yet.
 - User preferences (e.g. last filters used) are not saved yet; `config.json` could be added for that.

@@ -1,18 +1,3 @@
-"""
-file_manager.py
----------------
-File I/O layer of the Real Estate & Property Explorer (see README: "Software Architecture").
-
-Responsibilities (no GUI code here; the GUI opens the file dialogs):
-    1. Export the current results to CSV            -> export_results_csv()
-    2. Build and write the inspection report (.txt) -> build_report_text(), write_report()
-    3. Favorites saved between runs (favorites.txt) -> load_favorites(), save_favorites()
-    Default folder / file names for the dialogs     -> OUTPUT_DIR, DEFAULT_CSV_NAME, DEFAULT_REPORT_NAME
-
-Like the other modules, functions raise ValueError with a readable message and
-the GUI shows it in a message box.
-"""
-
 import os
 from datetime import datetime
 
@@ -31,19 +16,16 @@ REPORT_WIDTH = 78  # characters per line in the .txt report
 # Helpers
 # ---------------------------------------------------------------------------
 def ensure_output_dir():
-    """Create the output/ folder if it does not exist and return its path."""
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     return OUTPUT_DIR
 
 
 def check_extension(path, extension):
-    """Raise ValueError if `path` does not end with `extension` (e.g. '.csv')."""
     if not path.lower().endswith(extension):
         raise ValueError(f"Please save the file with the {extension} extension.")
 
 
 def write_text_file(path, text, encoding="utf-8"):
-    """Write text to disk; turn OS errors (file open in Excel, no permission...) into ValueError."""
     folder = os.path.dirname(path)
     try:
         if folder:
@@ -62,10 +44,7 @@ def write_text_file(path, text, encoding="utf-8"):
 # 1. CSV export
 # ---------------------------------------------------------------------------
 def export_results_csv(df, path):
-    """
-    Save the listings in `df` (the current search results) as a CSV file with the
-    same columns as properties.csv. Raises ValueError if there is nothing to export.
-    """
+
     if df is None or df.empty:
         raise ValueError("There are no listings to export.")
     check_extension(path, ".csv")
@@ -78,7 +57,6 @@ def export_results_csv(df, path):
 # 2. Inspection report (.txt)
 # ---------------------------------------------------------------------------
 def describe_filters(filters):
-    """Turn the filters dict from the GUI into readable lines for the report header."""
     if not filters:
         return ["None (all listings)"]
 
@@ -98,11 +76,7 @@ def describe_filters(filters):
 
 
 def build_report_text(df, filters=None, generated_at=None, favorites=None):
-    """
-    Build the full text of inspection_report.txt for the listings in `df`:
-    header + filters used, summary statistics, average price by city, and one
-    block per listing (favorites are marked with a star). Raises ValueError if df is empty.
-    """
+
     favorites = favorites or set()
     if df is None or df.empty:
         raise ValueError("There are no listings to include in the report.")
@@ -164,14 +138,10 @@ def write_report(df, path, filters=None, favorites=None):
 
 
 # ---------------------------------------------------------------------------
-# 3. Favorites (persist between runs)
+# 3. Favorites (funciona aunque se cierre el programa)
 # ---------------------------------------------------------------------------
 def load_favorites(path=FAVORITES_PATH):
-    """
-    Read favorites.txt (one property ID per line) and return a set of ints.
-    A missing file means "no favorites yet"; lines that are not numbers are skipped,
-    so a hand-edited or damaged file never stops the app from starting.
-    """
+
     if not os.path.exists(path):
         return set()
     favorites = set()
@@ -187,6 +157,5 @@ def load_favorites(path=FAVORITES_PATH):
 
 
 def save_favorites(favorites, path=FAVORITES_PATH):
-    """Write the favorite IDs to favorites.txt, one per line, sorted. Raises ValueError on failure."""
     text = "".join(f"{property_id}\n" for property_id in sorted(favorites))
     return write_text_file(path, text)

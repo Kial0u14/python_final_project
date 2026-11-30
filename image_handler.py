@@ -1,19 +1,3 @@
-"""
-image_handler.py
-----------------
-Image layer of the Real Estate & Property Explorer (see README: "Software Architecture").
-
-Responsibilities (Pillow only, no GUI code here):
-    1. Open and validate image files               -> load_image(), load_property_image()
-    2. Resize without distorting the aspect ratio  -> crop_to_fill(), fit_within()
-    3. Placeholder for missing photos              -> make_placeholder()
-    4. Watermark / banner text on a photo          -> add_watermark()
-    5. Save the edited photo to disk               -> save_image()
-
-Like data_manager, every function raises a clear exception (ValueError /
-FileNotFoundError) and the GUI shows it in a message box.
-"""
-
 import os
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
@@ -38,13 +22,7 @@ def is_supported(path):
 
 
 def load_image(path):
-    """
-    Open an image file and return it as an RGB Pillow image.
 
-    Raises:
-        ValueError        -> unsupported format or the file is not a valid image (test T12)
-        FileNotFoundError -> the file does not exist
-    """
     if not is_supported(path):
         raise ValueError(f"Unsupported image format: {os.path.basename(path)}\n"
                          f"Please choose a {', '.join(SUPPORTED_EXTENSIONS)} file.")
@@ -59,10 +37,7 @@ def load_image(path):
 
 
 def load_property_image(filename, placeholder_size=(800, 500)):
-    """
-    Load a listing's photo from the images/ folder.
-    Returns (image, found): found is False when a placeholder was used instead (test T10).
-    """
+
     try:
         return load_image(os.path.join(IMAGES_DIR, filename)), True
     except (ValueError, FileNotFoundError):
@@ -73,12 +48,10 @@ def load_property_image(filename, placeholder_size=(800, 500)):
 # 2. Resizing (never stretches the photo)
 # ---------------------------------------------------------------------------
 def crop_to_fill(img, size):
-    """Resize AND crop so the photo fills `size` exactly (used for equal-sized cards)."""
     return ImageOps.fit(img, size)
 
 
 def fit_within(img, max_size):
-    """Shrink the WHOLE photo to fit inside `max_size`, keeping its aspect ratio (no cropping)."""
     copy = img.copy()          # thumbnail() changes the image in place, so work on a copy
     copy.thumbnail(max_size)
     return copy
@@ -88,7 +61,6 @@ def fit_within(img, max_size):
 # 3. Placeholder
 # ---------------------------------------------------------------------------
 def make_placeholder(size):
-    """Plain grey image with 'No photo available' for listings without a picture."""
     picture = Image.new("RGB", size, PLACEHOLDER_COLOR)
     draw = ImageDraw.Draw(picture)
     font = get_font(max(12, size[0] // 18))
@@ -104,7 +76,6 @@ def make_placeholder(size):
 # 4. Watermark
 # ---------------------------------------------------------------------------
 def get_font(size):
-    """Bold system font if available; otherwise Pillow's built-in font."""
     for name in ("arialbd.ttf", "segoeuib.ttf", "DejaVuSans-Bold.ttf", "Arial Bold.ttf"):
         try:
             return ImageFont.truetype(name, size)
@@ -114,13 +85,7 @@ def get_font(size):
 
 
 def add_watermark(img, text, opacity=170):
-    """
-    Return a NEW image with `text` written in white on a semi-transparent dark banner
-    across the bottom of the photo. The original image is not modified.
 
-    The font size is based on the photo's width, so the watermark looks the same on
-    small and large photos. Raises ValueError if the text is empty.
-    """
     text = str(text).strip().upper()
     if not text:
         raise ValueError("Please enter the watermark text.")
@@ -156,10 +121,7 @@ def add_watermark(img, text, opacity=170):
 # 5. Saving
 # ---------------------------------------------------------------------------
 def save_image(img, path):
-    """
-    Save the image as .jpg / .jpeg / .png. Creates the folder if needed.
-    Raises ValueError for an unsupported extension or if the file cannot be written.
-    """
+
     if not is_supported(path):
         raise ValueError(f"Please save the image as {', '.join(SUPPORTED_EXTENSIONS)}.")
     folder = os.path.dirname(path)
@@ -176,7 +138,6 @@ def save_image(img, path):
 
 
 def suggested_filename(original_name, watermark_text=""):
-    """'house2.jpg' + 'FOR SALE' -> 'house2_for_sale.jpg' (default name in the Save dialog)."""
     stem = os.path.splitext(os.path.basename(original_name))[0] or "photo"
     suffix = "_" + "_".join(watermark_text.lower().split()) if watermark_text else "_edited"
     return f"{stem}{suffix}.jpg"

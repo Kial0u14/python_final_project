@@ -95,29 +95,16 @@ class App(ctk.CTk):
         self.filters_label = ctk.CTkLabel(self.sidebar, text="Filters", font=FONT_SECTION)
         self.filters_label.pack(padx=20, pady=(24, 12), anchor="w")
 
-        # City: values come from the dataset instead of being hard-coded
-        cities = dm.get_cities(self.df) if self.df is not None else [dm.ALL_CITIES]
         self.city_label = ctk.CTkLabel(self.sidebar, text="City", font=FONT_LABEL)
         self.city_label.pack(padx=20, pady=(8, 0), anchor="w")
-        self.city_menu = ctk.CTkOptionMenu(self.sidebar, values=cities)
-        self.city_menu.set(dm.ALL_CITIES)
+        self.city_menu = ctk.CTkOptionMenu(self.sidebar, values=[dm.ALL_CITIES])
         self.city_menu.pack(padx=20, pady=(4, 10), fill="x")
 
-        # Price slider: range comes from the dataset's cheapest / most expensive listing
-        if self.df is not None:
-            low = int(self.df["Price"].min() // 10000 * 10000)
-            high = int(-(-self.df["Price"].max() // 10000) * 10000)
-        else:
-            low, high = 150000, 900000
         self.price_label = ctk.CTkLabel(self.sidebar, text="", font=FONT_LABEL)
         self.price_label.pack(padx=20, pady=(8, 0), anchor="w")
-        self.price_slider = ctk.CTkSlider(
-            self.sidebar, from_=low, to=high, number_of_steps=max((high - low) // 10000, 1),
-            command=self.update_price_label
-        )
-        self.price_slider.set(high)
-        self.update_price_label(high)
+        self.price_slider = ctk.CTkSlider(self.sidebar, command=self.update_price_label)
         self.price_slider.pack(padx=20, pady=(4, 10), fill="x")
+        self.refresh_filter_options()  # city list and slider range come from the dataset
 
         self.bedrooms_label = ctk.CTkLabel(self.sidebar, text="Minimum bedrooms", font=FONT_LABEL)
         self.bedrooms_label.pack(padx=20, pady=(8, 0), anchor="w")
@@ -161,6 +148,22 @@ class App(ctk.CTk):
                                            command=self.on_export_csv_click)
         self.export_button.pack(padx=20, pady=(0, 20), fill="x")
 
+    def refresh_filter_options(self):
+        """Fill the city list and the price-slider range from the loaded dataset."""
+        if self.df is not None:
+            cities = dm.get_cities(self.df)
+            low = int(self.df["Price"].min() // 10000 * 10000)
+            high = int(-(-self.df["Price"].max() // 10000) * 10000)
+        else:
+            cities, low, high = [dm.ALL_CITIES], 150000, 900000
+        high = max(high, low + 10000)  # the slider needs two different ends
+
+        self.city_menu.configure(values=cities)
+        self.city_menu.set(dm.ALL_CITIES)
+        self.price_slider.configure(from_=low, to=high, number_of_steps=(high - low) // 10000)
+        self.price_slider.set(high)
+        self.update_price_label(high)
+
     def build_main_area(self):
         self.main_area = ctk.CTkFrame(self, fg_color="transparent")
         self.main_area.grid(row=0, column=1, sticky="nsew", padx=24, pady=20)
@@ -170,14 +173,18 @@ class App(ctk.CTk):
         self.title_label = ctk.CTkLabel(self.main_area, text="Find your next home", font=FONT_TITLE)
         self.title_label.grid(row=0, column=0, sticky="w")
 
+        self.import_button = ctk.CTkButton(self.main_area, text="Import CSV", width=130, height=32,
+                                           command=self.on_import_csv_click)
+        self.import_button.grid(row=0, column=1, sticky="e")
+
         # One-line summary of the current results (README: Analytics)
         self.stats_label = ctk.CTkLabel(self.main_area, text="", font=FONT_LABEL,
                                         text_color=MUTED_TEXT)
-        self.stats_label.grid(row=1, column=0, sticky="w", pady=(2, 12))
+        self.stats_label.grid(row=1, column=0, columnspan=2, sticky="w", pady=(2, 12))
 
         # Scrollable area that holds the property cards
         self.results_frame = ctk.CTkScrollableFrame(self.main_area, fg_color="transparent")
-        self.results_frame.grid(row=2, column=0, sticky="nsew")
+        self.results_frame.grid(row=2, column=0, columnspan=2, sticky="nsew")
         for col in range(CARD_COLUMNS):
             self.results_frame.grid_columnconfigure(col, weight=1, uniform="cards")
 
@@ -272,6 +279,26 @@ class App(ctk.CTk):
 
     def update_favorites_switch_label(self):
         self.favorites_switch.configure(text=f"Favorites only ({len(self.favorites)})")
+
+    def on_import_csv_click(self):
+        """Replace the loaded dataset with a CSV chosen by the user (README: T18)."""
+        path = filedialog.askopenfilename(
+            parent=self, title="Import a property CSV",
+            filetypes=[("CSV file", "*.csv"), ("All files", "*.*")])
+        if not path:  # user pressed Cancel
+            return
+        try:
+            new_df = dm.import_csv(path)
+        except (FileNotFoundError, ValueError) as error:
+            messagebox.showerror("Import CSV", str(error))  # the current data stays loaded
+            return
+
+        self.df = new_df
+        self.image_cache.clear()
+        self.refresh_filter_options()
+        self.on_reset_click()  # default filters and show every imported listing
+        messagebox.showinfo("Import CSV",
+                            f"{len(new_df)} listings imported from:\n{os.path.basename(path)}")
 
     def has_results_to_export(self):
         """Show a message and return False when there is nothing on screen to export."""

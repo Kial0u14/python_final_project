@@ -10,7 +10,7 @@ DEFAULT_CSV_PATH = os.path.join(BASE_DIR, "properties.csv")
 REQUIRED_COLUMNS = ["ID", "Address", "City", "Price", "Bedrooms",
                     "Bathrooms", "SqFt", "ImageFileName"]
 
-# Columns that must contain numbers (README: "Dataset Format")
+# Columns that must contain numbers
 NUMERIC_COLUMNS = ["ID", "Price", "Bedrooms", "Bathrooms", "SqFt"]
 
 ALL_CITIES = "All"
@@ -27,68 +27,87 @@ def validate_columns(df):
 
 
 def load_data(path=DEFAULT_CSV_PATH):
-    """
-    Read the CSV into a DataFrame and make sure it is usable.
-
-    Raises:
-        FileNotFoundError -> the file does not exist (test T2)
-        ValueError        -> empty, unreadable, missing columns or bad numbers (test T3)
-    """
+    # Every problem is turned into FileNotFoundError / ValueError, so the GUI can show it
     try:
         df = pd.read_csv(path)  # Hace que Pandas lea el .csv y crea la DataFrame
+        return clean_data(df)
     except FileNotFoundError:
         raise FileNotFoundError(f"The data file was not found:\n{path}")
     except pd.errors.EmptyDataError:
         raise ValueError("The data file is empty.")
     except pd.errors.ParserError:
-        raise ValueError("The data file is corrupted and could not be read.")
+        raise ValueError("The data file is corrupted: check for rows with extra values "
+                         "or unclosed quotes.")
+    except UnicodeDecodeError:
+        raise ValueError("The file is not a readable text CSV (save it as 'CSV UTF-8').")
+    except OSError as error:
+        raise ValueError(f"The data file could not be opened:\n{error}")
+    except (TypeError, KeyError, AttributeError, OverflowError) as error:
+        raise ValueError(f"The data file has an unexpected format:\n{error}")
 
+
+def clean_data(df):
+    """Validate the DataFrame that was just read and convert its columns to the right types."""
     if df.empty:
         raise ValueError("The data file has no property listings.")
 
+    # When the first rows have extra values, pandas silently uses them as row labels
+    if not df.index.equals(pd.RangeIndex(len(df))):
+        raise ValueError("The data file is corrupted: some rows have more values than the header.")
+
     df.columns = df.columns.str.strip()  # " City" -> "City"
     validate_columns(df)
+    if df.columns.duplicated().any():
+        raise ValueError("The CSV has repeated column names.")
 
     # Convert numeric columns; anything that is not a number becomes NaN
     for col in NUMERIC_COLUMNS:
         df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    bad_rows = df[df[NUMERIC_COLUMNS].isna().any(axis=1)]
-    if not bad_rows.empty:
-        rows = ", ".join(str(i + 2) for i in bad_rows.index)  # +2 = header + 0-index
-        raise ValueError(f"Invalid or missing numeric values in CSV row(s): {rows}")
+    invalid = df[NUMERIC_COLUMNS].isna() | df[NUMERIC_COLUMNS].isin([float("inf"), float("-inf")])
+    check_rows(invalid.any(axis=1), "Invalid or missing numeric values")
+    check_rows((df["Price"] <= 0) | (df["SqFt"] < 1), "Price and SqFt must be greater than zero")
 
-    # Clean text columns
+    # Clean text columns (an empty cell becomes "")
     for col in ["Address", "City", "ImageFileName"]:
-        df[col] = df[col].astype(str).str.strip()
+        df[col] = df[col].fillna("").astype(str).str.strip()
+    check_rows((df["Address"] == "") | (df["City"] == ""), "Missing address or city")
 
     df["ID"] = df["ID"].astype(int)
     df["Bedrooms"] = df["Bedrooms"].astype(int)
     df["SqFt"] = df["SqFt"].astype(int)
+    check_rows(df["ID"].duplicated(), "Repeated ID")
 
     return df
+
+
+def check_rows(bad, message):
+    """Raise ValueError naming the CSV rows where the boolean Series `bad` is True."""
+    if bad.any():
+        rows = ", ".join(str(i + 2) for i in bad[bad].index)  # +2 = header + 0-index
+        raise ValueError(f"{message} in CSV row(s): {rows}")
+
+
+def import_csv(path):
+    """Load a CSV chosen by the user (same columns as properties.csv) into a DataFrame."""
+    if not str(path).lower().endswith(".csv"):
+        raise ValueError("Please choose a .csv file.")
+    return load_data(path)
 
 
 # ---------------------------------------------------------------------------
 # 2. City dropdown
 # ---------------------------------------------------------------------------
 def get_cities(df):
-    """Return ["All", <unique cities in alphabetical order>] for the GUI dropdown."""
     cities = sorted(df["City"].dropna().unique())  # unique() evita ciudades repetidas
     return [ALL_CITIES] + list(cities)
 
 
 # ---------------------------------------------------------------------------
-# 3. Input validation (README pseudocode: "Validate before processing")
+# 3. Input validation 
 # ---------------------------------------------------------------------------
 def parse_search_inputs(max_price_text, min_beds_text=""):
-    """
-    Turn the raw text typed by the user into numbers.
 
-    max_price is required; min_beds is optional (empty -> 0).
-    Returns (max_price: float, min_beds: int).
-    Raises ValueError with the message the GUI should show (tests T5, T6).
-    """
     price_text = str(max_price_text).strip().replace(",", "").replace("$", "")
     if price_text == "":
         raise ValueError("Please enter a valid price.")
@@ -118,13 +137,7 @@ def parse_search_inputs(max_price_text, min_beds_text=""):
 # ---------------------------------------------------------------------------
 def filter_properties(df, max_price=None, city=ALL_CITIES, min_beds=None,
                       min_bath=None, min_sqft=None):
-    """
-    Apply all filters at the same time (multi-condition boolean mask).
-
-    Core filters from the README: max_price, city, min_beds.
-    min_bath and min_sqft are optional extras (ignored when None).
-    Returns a new DataFrame (may be empty -> GUI shows "No properties found").
-    """
+    
     mask = pd.Series(True, index=df.index)  # Empieza con todo True y se va reduciendo
 
     if max_price is not None:
@@ -142,30 +155,23 @@ def filter_properties(df, max_price=None, city=ALL_CITIES, min_beds=None,
 
 
 def filter_favorites(df, favorite_ids):
-    """Keep only the listings whose ID is in favorite_ids (used by 'Favorites only')."""
     return df[df["ID"].isin(favorite_ids)].reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
-# 5. Sorting (README: "Results appear in a sortable table")
+# 5. Sorting 
 # ---------------------------------------------------------------------------
 def sort_properties(df, column="Price", ascending=True):
-    """Return the DataFrame sorted by one column (e.g. when a table header is clicked)."""
     if column not in df.columns:
         raise ValueError(f"Cannot sort by unknown column: {column}")
     return df.sort_values(by=column, ascending=ascending).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
-# 6. Statistics (README: "Analytics")
+# 6. Statistics 
 # ---------------------------------------------------------------------------
 def compute_stats(df):
-    """
-    Summary statistics for the current (filtered) results.
 
-    Keys required by the README: count, avg_price, avg_price_sqft, avg_by_city.
-    Extra keys are included for the stats panel / inspection report.
-    """
     if df.empty:
         return {
             "count": 0,
@@ -198,10 +204,7 @@ def compute_stats(df):
 
 
 def compute_city_stats(df):
-    """
-    One row per city for the "Average price by city" table (README: Analytics).
-    Columns: City, Listings, AvgPrice, AvgPriceSqFt. Returns an empty DataFrame if df is empty.
-    """
+
     columns = ["City", "Listings", "AvgPrice", "AvgPriceSqFt"]
     if df.empty:
         return pd.DataFrame(columns=columns)
@@ -216,15 +219,7 @@ def compute_city_stats(df):
 
 
 def compute_property_stats(df, property_id):
-    """
-    Statistics for ONE listing, compared against the rest of the dataset.
-    df should be the full dataset so the comparison uses the whole market.
 
-    Returns a dict with the listing's own values plus:
-        price_per_sqft, city_avg_price, city_avg_price_sqft, city_listings,
-        diff_vs_city_pct (+ = more expensive than the city average),
-        price_rank (1 = cheapest) and total_listings.
-    """
     listing = get_by_id(df, property_id)
 
     city_df = df[df["City"] == listing["City"]]
@@ -257,7 +252,6 @@ def compute_property_stats(df, property_id):
 # 7. Single listing lookup
 # ---------------------------------------------------------------------------
 def get_by_id(df, property_id):
-    """Return one listing (pandas Series) by ID, e.g. when the user clicks a table row."""
     try:
         property_id = int(property_id)
     except (TypeError, ValueError):
