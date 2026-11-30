@@ -1,273 +1,500 @@
-# 📋 Project Summary: Changes, Code Guide & Pending Work
+# 📘 Project Guide: Understanding and Presenting the Project
 
-**Project:** Interactive Real Estate & Property Explorer (Keiser University, Python Fall 2026, Final Project)
-**Team:** Fernando Arguello · Diederick Gadea
-**Covers:** all work since commit `e122eb8` ("Added README.md from claude"), up to the current working copy
+**Interactive Real Estate & Property Explorer**
+Keiser University · Python Programming, Fall 2026 · Final Project
+**Team:** Fernando Arguello · Diederick Gadea · **Instructor:** Miss Tania Castro
+**Submission date:** November 30, 2026
 
-> **Who this is for:** the team. It explains what changed, how the code works now, and what is still missing.
-> Read sections 1–3 to get the big picture, use section 4 to study the code for the defense, and split up section 6 between you.
-
----
-
-> 🆕 **Update 2026-11-29:** sections 1–5 describe the work up to the first version of this document (line counts and commit warnings are from then). Section 6 has the current status.
+> This document explains the whole project from zero. Read it top to bottom once, run the app while you read, then practice with sections 10–12.
 
 ## Contents
 
-1. [Where the project started](#1-where-the-project-started)
-2. [Where the project is now](#2-where-the-project-is-now)
-3. [Timeline of changes](#3-timeline-of-changes)
-4. [Code guide, module by module](#4-code-guide-module-by-module)
-5. [PDF requirements: what is covered](#5-pdf-requirements-what-is-covered)
-6. [Pending work (to do before submitting)](#6-pending-work-to-do-before-submitting)
-7. [How the work was tested](#7-how-the-work-was-tested)
-8. [Concepts to be ready to explain in the defense](#8-concepts-to-be-ready-to-explain-in-the-defense)
+1. [The project in one minute](#1-the-project-in-one-minute)
+2. [Run it first](#2-run-it-first)
+3. [Python concepts you need](#3-python-concepts-you-need)
+4. [How the project is organized](#4-how-the-project-is-organized)
+5. [What happens when you use the app](#5-what-happens-when-you-use-the-app)
+6. [`data_manager.py`: the data](#6-data_managerpy-the-data)
+7. [`image_handler.py`: the photos](#7-image_handlerpy-the-photos)
+8. [`file_manager.py`: the files](#8-file_managerpy-the-files)
+9. [`gui.py` and `main.py`: the window](#9-guipy-and-mainpy-the-window)
+10. [Presentation script and live demo](#10-presentation-script-and-live-demo)
+11. [Questions the instructor may ask](#11-questions-the-instructor-may-ask)
+12. [Study plan and cheat sheet](#12-study-plan-and-cheat-sheet)
+13. [Requirements, testing, limitations, and pending work](#13-requirements-testing-limitations-and-pending-work)
 
 ---
 
-## 1. Where the project started
+## 1. The project in one minute
 
-At commit `e122eb8` the project had:
+It is a **desktop app** to browse house listings. The user can:
 
-| File | Lines | State |
+| Action | What happens |
+|---|---|
+| Open the app | 20 listings appear as **cards** with photos |
+| Filter | By city, maximum price, minimum bedrooms, minimum bathrooms, favorites only |
+| **View statistics** | Totals, averages, and the average price by city |
+| **View details** | One property's photo and how it compares with its city |
+| Edit a photo | Upload another image, add a watermark, save it |
+| **Export CSV** / **Generate Report** | Save the results as a spreadsheet file or a text report |
+| ☆ Favorite | Mark properties; they are remembered after closing the app |
+| **Import CSV** | Load a different property file |
+
+The project combines the four areas the assignment asks for:
+
+| Area | Library | File |
 |---|---|---|
-| `main.py` | 5 | Only read `properties.csv` with pandas and printed it. It did **not** start the app. |
-| `gui.py` | 68 | A window with the sidebar (City, Max price slider, Min bedrooms, Min bathrooms, Search). The **Search** button only `print()`ed the filter values. The city list was hard-coded. The results area only said "Results will appear here". |
-| `data_manager.py` | 81 | `load_data()` crashed when the file was missing: it printed a message and then returned a variable that did not exist. `validate_columns()` existed but was never called. `filter_properties()` worked. `compute_stats()` returned `[]` whenever there were results (unfinished). |
-| `README.md` | — | Generic template: described files that did not exist (`image_handler.py`, `file_manager.py`, `data/properties.csv`) and features that were not built. |
-| `images/` | — | Files named `House1.jpeg` … `House19.jpeg`, but the CSV expects `house1.jpg` … `house20.jpg`, so **no photo would ever load**. |
-
-**None** of the image, export, or favorites requirements were built yet.
+| Graphical interface | `customtkinter` / `tkinter` | `gui.py` |
+| Data analysis | `pandas` | `data_manager.py` |
+| Image processing | `Pillow` (`PIL`) | `image_handler.py` |
+| File input/output | `filedialog`, `os`, text files | `file_manager.py` |
 
 ---
 
-## 2. Where the project is now
+## 2. Run it first
 
-### Files
+From the project folder:
+
+```bash
+git pull
+pip install -r requirements.txt
+python main.py
+```
+
+- If it says `No module named 'pandas'`, your computer has more than one Python. On Windows try `py -m pip install -r requirements.txt` and then `py main.py`.
+- Present with the window **maximized** (it opens that way).
+
+---
+
+## 3. Python concepts you need
+
+| Concept | Plain explanation | Example from the project |
+|---|---|---|
+| **Module** | A `.py` file whose functions other files can `import` | `import data_manager as dm` |
+| **Function** | A named block of code that receives values and returns a result | `dm.filter_properties(df, ...)` |
+| **Class / object** | A blueprint that groups data and functions. `self` means "this object" | `class App(ctk.CTk)` |
+| **Inheritance** | A class that reuses another class and adds to it | `App` is a window (`ctk.CTk`) with our widgets added |
+| **DataFrame** | A pandas table with rows and columns, like a spreadsheet | `self.df` holds the listings |
+| **Boolean mask** | A column of `True`/`False` used to select rows | `df["Price"] <= max_price` |
+| **Widget** | Anything on screen: button, label, slider, menu | `ctk.CTkButton(...)` |
+| **Event / callback** | A function that runs when the user does something | `command=self.on_search_click` |
+| **`mainloop()`** | The loop that keeps the window open and waits for clicks | `main.py` |
+| **Exception** | An error that can be **raised** and **caught** with `try/except` | `raise ValueError("...")` |
+| **Set** | A collection without duplicates | `self.favorites = {2, 5}` |
+| **Dictionary** | Pairs of name → value | The result of `compute_stats()` |
+| **`lambda`** | A small function written in one line | The **View details** buttons |
+
+---
+
+## 4. How the project is organized
 
 ```
 python_final_project/
-├── main.py            9 lines    Starts the app (creates gui.App and runs it)
-├── gui.py           710 lines    Window, sidebar, cards, popups, photo panel (CustomTkinter)
-├── data_manager.py  269 lines    pandas: load, validate, filter, statistics
-├── image_handler.py 182 lines    Pillow: load, resize, placeholder, watermark, save   (NEW)
-├── file_manager.py  192 lines    CSV export, inspection report, favorites             (NEW)
-├── properties.csv                20 listings (Miami, Orlando, Tampa, Jacksonville, Fort Lauderdale)
-├── images/                       house1.jpg … house20.jpg (renamed to match the CSV)
-├── output/                       Suggested folder for exports and edited photos
-├── favorites.txt                 Created on the first ★ click (one ID per line)
-├── README.md                     Project report (updated to match the real code)
-└── SUMMARY.md                    This document
+├── main.py            Starts the app
+├── gui.py             The window, buttons, cards, popups
+├── data_manager.py    pandas: load, check, filter, statistics
+├── image_handler.py   Pillow: open, resize, watermark, save photos
+├── file_manager.py    Export CSV, report, favorites
+├── properties.csv     20 property listings
+├── images/            house1.jpg … house20.jpg
+├── output/            Suggested folder for exported files (created on your computer)
+├── favorites.txt      Created when you star a property
+├── requirements.txt   Libraries to install
+├── .gitignore         Files git should not upload
+├── README.md          The official project report
+└── SUMMARY.md         This guide
 ```
 
-### Architecture (the rule we follow)
-
-`gui.py` **never** does pandas, Pillow, or file writing itself. It reads the widgets, calls a manager module, and shows the result or the error.
+### Architecture
 
 ```
                  main.py
                     │ creates
-                 gui.py  (App + PhotoPanel)
+                 gui.py   (shows things, reacts to clicks)
         ┌───────────┼──────────────┐
   data_manager  image_handler  file_manager
-   (pandas)       (Pillow)     (CSV / TXT files)
+   (pandas)       (Pillow)     (CSV / TXT)
         │           │              │
  properties.csv   images/    output/, favorites.txt
 ```
 
-**Error pattern used everywhere:** the manager modules `raise ValueError` / `FileNotFoundError` with a readable message → `gui.py` catches it → shows a `messagebox`. The app never crashes on bad input or bad files.
+**The most important idea of the project:** each file has **one job**.
+- `gui.py` never calculates statistics, edits pixels, or writes files itself. It asks another module.
+- The other three modules never show windows. This is why they can be tested on their own.
 
-### What the user can do now
-
-1. Open the app (maximized window) and see all 20 listings as **cards** with photos.
-2. Filter by city, max price, min bedrooms, min bathrooms, and **Favorites only**, then **Search**; **Reset filters** to go back.
-3. See a summary line (count, average price, average $/sq ft) that updates on every search.
-4. **View statistics**: popup with the full summary and the **average price by city** table.
-5. **View details** on a card: popup with the photo and that property's statistics compared with its city.
-6. In that popup: **Upload Photo**, **Watermark** (preset or custom text), **Save image**, **Reset**.
-7. **Export CSV** and **Generate Report** (`inspection_report.txt`) for the listings currently shown.
-8. Star ☆ properties as **favorites**; they are saved to `favorites.txt` and still there after reopening the app.
+**Error rule:** a module finds a problem → it **raises** `ValueError` or `FileNotFoundError` with a readable message → `gui.py` **catches** it → a **message box** appears. The app does not crash.
 
 ---
 
-## 3. Timeline of changes
+## 5. What happens when you use the app
 
-Steps in the order they were done. Each step was tested before moving on (see section 7).
+### Starting the app
+1. `main.py` creates `App()`.
+2. `App` calls `dm.load_data()`, which reads and checks `properties.csv`.
+3. `fm.load_favorites()` reads `favorites.txt`.
+4. The sidebar and main area are built; the city list and price slider are filled **from the data**.
+5. One card is drawn per listing.
 
-| # | Step | What changed | Why |
+### Clicking Search
+```
+read the sidebar  →  dm.filter_properties()  →  (favorites only? dm.filter_favorites())
+                  →  remember the filters    →  draw the cards + summary line
+```
+
+### Clicking View details
+`dm.compute_property_stats()` → popup → `PhotoPanel` loads the photo with `image_handler`.
+
+### Clicking Generate Report
+Check there are results → save dialog → `fm.write_report()` → "Open it now?"
+
+### Clicking a star
+Add or remove the ID in `self.favorites` → `fm.save_favorites()` → update every star for that property.
+
+### Clicking Import CSV
+Open dialog → `dm.import_csv()` → if valid, replace the data and redraw; if not, show the error and **keep the old data**.
+
+---
+
+## 6. `data_manager.py`: the data
+
+### The dataset
+`properties.csv` has 8 columns: `ID, Address, City, Price, Bedrooms, Bathrooms, SqFt, ImageFileName`.
+There are 20 listings in 5 cities (4 each): Miami, Orlando, Tampa, Jacksonville, Fort Lauderdale.
+
+### Loading and checking
+
+| Function | What it does |
+|---|---|
+| `load_data(path)` | Reads the CSV inside `try/except` and turns every problem into a readable error |
+| `clean_data(df)` | Checks the table and converts column types |
+| `validate_columns(df)` | Makes sure the 8 columns exist |
+| `check_rows(bad, message)` | Raises an error naming the bad CSV row numbers |
+| `import_csv(path)` | Accepts only `.csv`, then uses `load_data()` |
+
+**What gets rejected:** missing or empty file, wrong text encoding, rows with extra values, unclosed quotes, missing or repeated columns, text where a number should be, price or size of zero, missing address or city, repeated IDs.
+
+**Why check so much?** Since the user can import any file, bad data must be stopped before it breaks the calculations. For example, a size of 0 would cause a division by zero in price per square foot.
+
+### Filtering (very likely to be asked)
+
+```python
+mask = pd.Series(True, index=df.index)      # start: every row is selected
+
+if max_price is not None:
+    mask &= df["Price"] <= max_price        # keep only rows that also meet this
+if city and city != ALL_CITIES:
+    mask &= df["City"] == city
+if min_beds is not None:
+    mask &= df["Bedrooms"] >= min_beds
+
+return df[mask].reset_index(drop=True)      # rows where the mask is still True
+```
+
+`&=` means "and also". A row survives only if it meets **all** the active filters. A filter set to "Any" is `None` and is skipped. The original table is not changed.
+
+| Function | What it does |
+|---|---|
+| `filter_properties(...)` | The multi-condition filter above |
+| `filter_favorites(df, ids)` | Keeps rows whose ID is in the favorites (`isin`) |
+| `get_cities(df)` | "All" plus each city once, in alphabetical order |
+
+### Statistics
+
+| Function | What it returns | Used in |
+|---|---|---|
+| `compute_stats(df)` | Count, average price, average $/sq ft, min and max price, average bedrooms and bathrooms, average price by city | Summary line, statistics popup, report |
+| `compute_city_stats(df)` | One row per city: listings, average price, average $/sq ft | Statistics popup, report |
+| `compute_property_stats(df, id)` | One property compared with its city and all listings | Details popup |
+| `get_by_id(df, id)` | One listing, or an error if it does not exist | `compute_property_stats` |
+
+**`groupby` explained:** `df.groupby("City")["Price"].mean()` splits the table into one group per city and averages the price of each group. No loop needed.
+
+**The math, with property #2 (48 Coral Way, Miami):**
+
+| Value | Calculation | Result |
+|---|---|---|
+| Price per sq ft | 610,000 ÷ 2,300 | $265.22 |
+| Miami average price | average of the 4 Miami listings | $519,750 |
+| Compared with the city | (610,000 − 519,750) ÷ 519,750 × 100 | **17.4% above** |
+| Price rank | position from cheapest to most expensive | 18 of 20 |
+
+**Average price per sq ft** = we calculate `Price / SqFt` for **each house**, then average those values. It is not total price ÷ total square feet. Our way gives every house the same weight.
+
+> Two functions exist but the interface does not use them yet: `parse_search_inputs()` (checks typed text; the app uses a slider) and `sort_properties()` (sorting). Say so honestly if asked.
+
+---
+
+## 7. `image_handler.py`: the photos
+
+| Function | What it does |
+|---|---|
+| `is_supported(path)` | Only `.jpg`, `.jpeg`, `.png` |
+| `load_image(path)` | Opens a photo, fixes phone rotation, converts to RGB; rejects fake or damaged files |
+| `load_property_image(name)` | Loads a listing's photo, or a placeholder if it is missing |
+| `crop_to_fill(img, size)` | Fills an exact size by **cropping** the edges (cards) |
+| `fit_within(img, max_size)` | Shrinks the **whole** photo to fit (details popup) |
+| `make_placeholder(size)` | Grey "No photo available" image |
+| `get_font(size)` | A bold font from the computer, or Pillow's default |
+| `add_watermark(img, text)` | Returns a **new** photo with the text on it |
+| `save_image(img, path)` | Saves as JPG or PNG |
+| `suggested_filename(...)` | `house2.jpg` + `FOR SALE` → `house2_for_sale.jpg` |
+
+### Crop vs. fit (neither one stretches the photo)
+
+| | `crop_to_fill` | `fit_within` |
+|---|---|---|
+| Pillow tool | `ImageOps.fit` | `thumbnail` |
+| Result | Exactly 260 × 160 | At most 420 × 300 |
+| Loses part of the photo? | Yes, the edges | No |
+| Why | All cards look equal | The user sees the full photo |
+
+### How the watermark works
+1. Convert the photo to **RGBA** (red, green, blue, plus transparency).
+2. Start with a big font (based on the photo width) and shrink it until the text fits in 85% of the width.
+3. Create a **transparent layer** of the same size.
+4. Draw a half-transparent black banner and white text on that layer.
+5. Merge the layer with the photo using `Image.alpha_composite()`.
+
+The original image is not modified, and files in `images/` are never overwritten.
+
+---
+
+## 8. `file_manager.py`: the files
+
+| Function | What it does |
+|---|---|
+| `ensure_output_dir()` | Creates `output/` if needed |
+| `check_extension(path, ext)` | Rejects the wrong file type |
+| `write_text_file(path, text)` | Shared writer; turns "file is open in Excel" into a readable error |
+| `export_results_csv(df, path)` | Saves the current results with the same 8 columns |
+| `describe_filters(filters)` | Turns the search filters into readable lines |
+| `build_report_text(df, ...)` | Builds the report text |
+| `write_report(df, path, ...)` | Builds and saves the report |
+| `load_favorites()` / `save_favorites()` | Read and write `favorites.txt` |
+
+**The report contains:** date, filters used, summary statistics, average price by city, and every listing (favorites marked ★).
+
+**Details worth mentioning:**
+- `with open(...) as file:` closes the file automatically, even if an error happens.
+- The CSV is saved as `utf-8-sig`, so Excel shows accented letters correctly.
+- `favorites.txt` is one ID per line. A missing file means "no favorites"; damaged lines are skipped.
+
+---
+
+## 9. `gui.py` and `main.py`: the window
+
+### `main.py`
+```python
+from gui import App
+
+def main():
+    app = App()       # build the window
+    app.mainloop()    # keep it open and wait for clicks
+```
+`if __name__ == "__main__":` means "run this only when this file is executed directly, not when it is imported".
+
+### `gui.py` has two classes
+- **`App`**: the main window.
+- **`PhotoPanel`**: the photo area and its tools inside the details popup.
+
+At the top are **constants** (fonts, colors, sizes), so the look is changed in one place.
+
+### Layout
+- `pack` stacks widgets one under another (the sidebar).
+- `grid` places widgets in rows and columns (main area and the 3 cards per row). Card position: `row = index // 3`, `column = index % 3`.
+
+### Main methods of `App`
+
+| Group | Methods | Job |
+|---|---|---|
+| Startup | `__init__`, `maximize_window`, `load_properties` | Load data, build the window |
+| Layout | `build_sidebar`, `build_main_area`, `refresh_filter_options` | Create widgets and fill the filters |
+| Search | `on_search_click`, `on_reset_click`, `menu_to_number` | Read filters ("5+" → 5, "Any" → no filter) |
+| Cards | `display_properties`, `clear_results`, `create_property_card`, `update_stats`, `get_card_image` | Draw results |
+| Popups | `create_popup`, `show_popup`, `add_stat_row`, `show_property_popup`, `show_overall_stats_popup` | Statistics windows |
+| Favorites | `toggle_favorite`, `create_favorite_button`, `style_favorite_button`, `update_favorites_switch_label` | Stars |
+| Files | `on_import_csv_click`, `on_export_csv_click`, `on_generate_report_click`, `has_results_to_export`, `open_file` | Dialogs and messages |
+
+### Important variables
+
+| Variable | Holds |
+|---|---|
+| `self.df` | All loaded listings |
+| `self.current_results` | What is on screen now (used by statistics and exports) |
+| `self.current_filters` | The last search's filters (for the report) |
+| `self.favorites` | Set of favorite IDs |
+| `self.favorite_buttons` | Which star buttons show each ID, so they stay in sync |
+| `self.image_cache` | Card photos already loaded, so searches are fast |
+
+### Four lines you should be able to explain
+
+**1. Each button remembers its own property**
+```python
+command=lambda pid=row["ID"]: self.show_property_popup(pid)
+```
+`pid=row["ID"]` stores the ID when the button is created. Without it, every button would use the last ID of the loop.
+
+**2. Maximize after the window exists**
+```python
+self.after(0, self.maximize_window)
+```
+CustomTkinter sets the size right after creating the window, so we maximize just after that.
+
+**3. Keep a reference to the image**
+```python
+self.preview_image = ctk.CTkImage(...)
+```
+If the image is not stored, Python can delete it and the label shows nothing.
+
+**4. Cancel in a file dialog**
+```python
+if not path:
+    return
+```
+The dialog returns an empty value when the user presses Cancel, so nothing happens.
+
+### The three photo variables in `PhotoPanel`
+
+| Variable | Meaning |
+|---|---|
+| `original_image` | The listing's photo (for **Reset**) |
+| `base_image` | Photo without watermark (original or uploaded) |
+| `current_image` | What is shown and saved |
+
+The watermark is always applied to `base_image`, so a second watermark **replaces** the first.
+
+---
+
+## 10. Presentation script and live demo
+
+Suggested split: about 4 minutes each. Both should be able to answer any question, since the presentation grade is individual.
+
+| # | Speaker | Topic | What to say |
 |---|---|---|---|
-| 1 | **Rewrote `data_manager.py`** to match the README | `load_data()` now validates (missing file, empty file, corrupted file, missing columns, non-numeric values) and raises clear errors. Added `parse_search_inputs()`, `sort_properties()`, and finished `compute_stats()`. `get_cities()` uses `unique()`. Added `DEFAULT_CSV_PATH`, so the CSV is found wherever the app is started from. | `load_data()` crashed; stats were unfinished; README requires validation and error messages. |
-| 2 | **Renamed the images** `HouseN.jpeg` → `houseN.jpg` and documented the naming rule in the README | Photos now match `ImageFileName` in the CSV. | Without this, no photo could load (and macOS/Linux are case-sensitive). |
-| 3 | **Property cards in `gui.py`** | Search now really filters (via `data_manager`) and shows one card per house (photo, price, address, city, bd/ba/sq ft) in a scrollable 3-column grid. City list and price-slider range come from the CSV. Added **Reset filters**, the summary line, a "no results" message, a placeholder for missing photos, and style constants (colors and fonts in one place). | PDF: results list view + dynamic filtering + user feedback. |
-| 4 | **`main.py` starts the app** | `main()` creates `App()` and calls `mainloop()`. | README says `python main.py` runs the app. |
-| 5 | **Maximized window** + README brought up to date + first full test pass | Window opens maximized but keeps its title bar. README got the ✅/🚧 status legend and the real file tree. | Your request; README must match the code. |
-| 6 | **Statistics popups** | Each card got a **View details** button and the sidebar got **View statistics**. New `compute_city_stats()` and `compute_property_stats()` in `data_manager`. Popups size themselves to their content and are centered. | PDF: "average price by city" was computed but never displayed. |
-| 7 | **Photos: new `image_handler.py`** + `PhotoPanel` | Image pane in the details popup with **Upload Photo** (native dialog, rejects unsupported/damaged files), **Watermark** (semi-transparent banner, text auto-sized), **Save image** (native dialog, JPG/PNG, full resolution), and **Reset**. Card images now go through `image_handler` too. | PDF section 3 (Image Handling, 20 pts) and file dialogs. |
-| 8 | **Exports: new `file_manager.py`** | **Export CSV** (same columns as `properties.csv`) and **Generate Report** (`inspection_report.txt` with date, filters used, statistics, city table, every listing). Both suggest the `output/` folder. Clear errors if the file is open in Excel. | PDF section 4: Data Export. |
-| 9 | **Favorites** | ☆/★ on each card and in the details popup, saved to `favorites.txt` on every click; **Favorites only** switch; favorites marked in the report. | PDF section 4: Settings/Favorites persistence. |
-| 10 | **README** updated after every step | Features, file tree, data flow, pseudocode, user guide, design decisions, and test steps all describe the real app. | Documentation is 15 pts. |
+| 1 | Fernando | Introduction | "Searching listings in a spreadsheet is slow and hard to picture. Our app puts search, statistics and photos in one window." |
+| 2 | Fernando | Architecture | Show the diagram in section 4: one job per module; errors are raised by modules and shown by the GUI |
+| 3 | Fernando | Data | Boolean mask filtering and `groupby` |
+| 4 | Diederick | Interface demo | Cards, filters, statistics, details |
+| 5 | Diederick | Photos | Upload, watermark, save; crop vs. fit |
+| 6 | Diederick | Files | Export, report, favorites, import |
+| 7 | Both | Close | Error handling, testing, limitations, questions |
 
-### Size of the change
+### Live demo (practice it twice)
 
-Compared with `e122eb8`: `gui.py` grew from 68 to 710 lines, `data_manager.py` from 81 to 269, `main.py` was rewritten, and two new modules were added (`image_handler.py`, `file_manager.py`).
+| Step | Do this | You should see |
+|---|---|---|
+| 1 | Open the app | 20 properties · avg price $415,500 · avg $217/sq ft |
+| 2 | City **Miami**, price about **$650,000**, bedrooms **3** → **Search** | 2 cards (#1 and #2) · avg $517,500 |
+| 3 | **View statistics** | Summary and the city table for those results |
+| 4 | **View details** on 48 Coral Way | $265.22/sq ft · 17.4% above Miami average · rank 18 of 20 |
+| 5 | Watermark **FOR SALE** → **Save image** | Banner on the photo; file saved |
+| 6 | **Upload Photo** and choose a `.txt` file ("All files") | Error message, app keeps working |
+| 7 | Click **Add to favorites**, close the popup | Gold star on the card |
+| 8 | **Generate Report** → open it | Filters, statistics, listings, ★ FAVORITE |
+| 9 | **Reset filters** → pick bedrooms **5+** and the lowest price → **Search** | "No properties match your criteria" |
+| 10 | Close and reopen the app | The favorite is still there |
+| 11 | *(Optional)* **Import CSV** with a broken file | Clear error; data stays |
 
-> ⚠️ **Most of this work is not committed yet.** Only step 1 (in commit `7ff85fd`) is in git. `gui.py`, `main.py`, `image_handler.py`, `file_manager.py`, the README updates, and `images/house20.jpg` are only on Fernando's computer. **Commit and push before your partner starts.** See section 6.
+**Before presenting:** prepare a `.txt` file and a broken CSV, remove old stars, and test on the computer you will use.
 
 ---
 
-## 4. Code guide, module by module
+## 11. Questions the instructor may ask
 
-Study the files in this order: `data_manager` → `image_handler` → `file_manager` → `gui` → `main`. The first three do not depend on the GUI, so they are easier to read and test on their own.
-
-### 4.1 `data_manager.py` (pandas)
-
-| Function | What it does | Where it is used |
-|---|---|---|
-| `validate_columns(df)` | Raises `ValueError` listing any missing required columns. | `load_data()` |
-| `load_data(path)` | Reads the CSV inside `try/except`, turning every problem into `FileNotFoundError` / `ValueError`. | App startup, import |
-| `clean_data(df)` / `check_rows()` | Checks: not empty, no extra values, required and unique columns, numeric values, price and size above zero, address and city present, unique IDs. Reports the bad row numbers. | `load_data()` |
-| `import_csv(path)` | Only accepts `.csv`, then calls `load_data()`. | Import CSV button |
-| `get_cities(df)` | `["All"]` + sorted unique cities, for the dropdown. | Sidebar |
-| `parse_search_inputs(price, beds)` | Converts typed text to numbers ("Please enter a valid price."). **Not used yet**: the GUI uses a slider. Ready if a text entry is added. | — |
-| `filter_properties(df, max_price, city, min_beds, min_bath, min_sqft)` | **Multi-condition filter** with a boolean mask: starts with all `True` and applies `mask &= condition` for every filter that is set. | Search |
-| `filter_favorites(df, ids)` | Keeps only listings whose ID is in the favorites set (`isin`). | Favorites only |
-| `sort_properties(df, column, ascending)` | Sorts by a column. **Not used yet** (optional sorting feature). | — |
-| `compute_stats(df)` | count, avg price, avg $/sq ft, min/max price, avg beds/baths, avg price by city (`groupby`). Returns zeros for an empty DataFrame. | Summary line, statistics popup, report |
-| `compute_city_stats(df)` | One row per city: Listings, AvgPrice, AvgPriceSqFt (`groupby().agg()`). | Statistics popup, report |
-| `compute_property_stats(df, id)` | One listing vs. its city and the whole dataset: $/sq ft, city averages, % above/below city average, price rank. | Details popup |
-| `get_by_id(df, id)` | Returns one listing or raises `ValueError`. | `compute_property_stats()` |
-
-**Average price per sq ft** is the average of each house's `Price / SqFt`, not total price ÷ total sq ft. Be ready to explain this choice.
-
-### 4.2 `image_handler.py` (Pillow)
-
-| Function | What it does |
+| Question | Short answer |
 |---|---|
-| `is_supported(path)` / `load_image(path)` | Only `.jpg/.jpeg/.png`. Opens the file, fixes phone-photo rotation (`exif_transpose`), converts to RGB. Damaged or fake images raise `ValueError`. |
-| `load_property_image(filename)` | Loads a listing's photo from `images/`; returns `(image, found)`, using a placeholder if the file is missing. |
-| `crop_to_fill(img, size)` | `ImageOps.fit`: fills the size exactly by cropping the edges. Used for cards so all cards are the same size. **No stretching.** |
-| `fit_within(img, max_size)` | `thumbnail()` on a copy: shrinks the **whole** photo to fit, keeping the aspect ratio. Used in the image pane. |
-| `make_placeholder(size)` | Grey "No photo available" image. |
-| `get_font(size)` | Bold system font (Arial Bold, Segoe UI Bold…) or Pillow's default font. |
-| `add_watermark(img, text)` | Draws a semi-transparent black banner + white text on a **transparent layer**, then merges it with `Image.alpha_composite`. Font size is based on the photo width and shrinks until the text fits. Returns a **new** image (the original is untouched). |
-| `save_image(img, path)` | Saves JPG (quality 92) or PNG; creates the folder; errors become `ValueError`. |
-| `suggested_filename(name, text)` | `house2.jpg` + `FOR SALE` → `house2_for_sale.jpg`. |
+| Why several files instead of one? | Each has one job, so it is easier to read, test, fix, and divide the work. |
+| Why CustomTkinter? | It is built on Tkinter, easy to learn, looks modern, and works with native file dialogs. |
+| Why pandas? | It reads the CSV in one line, filters with masks, and calculates statistics without hand-written loops. |
+| How do several filters work together? | We start with all rows `True` and combine each condition with `&=`. |
+| How is the average by city calculated? | `groupby("City")` and `mean()`. |
+| How do you avoid distorted photos? | `ImageOps.fit` crops; `thumbnail` shrinks keeping proportions. |
+| How does the watermark work? | A transparent layer with a banner and text, merged with `alpha_composite`. |
+| What if the CSV is missing or broken? | `load_data` raises a readable error; the GUI shows a message box and stays open. |
+| Why catch `FileNotFoundError` before `OSError`? | `FileNotFoundError` is a more specific kind of `OSError`; the specific one must come first. |
+| Why raise errors instead of showing them in the module? | The data layer should not depend on the interface. |
+| How do favorites persist? | They are written to `favorites.txt` on every click and read at startup. |
+| Why a set for favorites? | No duplicates, and checking if an ID is inside is simple and fast. |
+| What happens if the user cancels a dialog? | The path is empty, so the function returns. |
+| Why cache images? | So each photo is read once and searching is fast. |
+| What if a search finds nothing? | A message replaces the cards; statistics and exports show a notice. |
+| How did you test it? | An automated script ran tests T1–T18 on the real app with simulated dialogs; results are in the README. |
+| Why are T5 and T6 "N/A"? | The price is a slider, so it cannot be empty or contain text. The validation function exists for a future text box. |
+| What would you improve? | Sorting, a responsive number of columns, saving preferences, charts, a database. |
 
-### 4.3 `file_manager.py` (files)
+---
 
-| Function | What it does |
+## 12. Study plan and cheat sheet
+
+### Study plan (about 2–3 hours)
+
+| Time | Task |
 |---|---|
-| `ensure_output_dir()` | Creates `output/` if needed. |
-| `check_extension(path, ext)` | Rejects the wrong extension. |
-| `write_text_file(path, text, encoding)` | Shared writer: turns "file is open in Excel" (`PermissionError`) and other OS errors into a readable `ValueError`. |
-| `export_results_csv(df, path)` | Writes the current results with the same 8 columns as `properties.csv` (UTF-8 with BOM so Excel shows accents). The file can be loaded back by the app. |
-| `describe_filters(filters)` | Turns the last search's filters into readable lines for the report. |
-| `build_report_text(df, filters, favorites=…)` | Builds the full report: header and date, filters used, summary statistics, average price by city, one block per listing (favorites marked ★). 78 characters per line. |
-| `write_report(df, path, filters, favorites)` | Builds and saves the `.txt`. |
-| `load_favorites()` / `save_favorites(ids)` | `favorites.txt`, one ID per line. A missing file means no favorites; damaged lines are skipped. |
+| 20 min | Sections 1–5, with the app open |
+| 40 min | Section 6 next to `data_manager.py` |
+| 20 min | Section 7 next to `image_handler.py` |
+| 15 min | Section 8 next to `file_manager.py` |
+| 40 min | Section 9 next to `gui.py`: follow **Search** from the button to the cards |
+| 30 min | Practice the demo (section 10) and answer section 11 out loud |
 
-### 4.4 `gui.py` (CustomTkinter)
+**Self-check:** can you explain, without looking, (1) the architecture, (2) the filter, (3) crop vs. fit, (4) how an error reaches the screen, (5) how favorites survive a restart?
 
-**Constants at the top:** fonts, colors, card/popup image sizes, number of card columns. Change the look here.
+**Practice by changing something small:** change `CARD_COLUMNS` to 4 in `gui.py`, or add a text to `WATERMARK_PRESETS` in `image_handler.py`. Run the app, then undo it.
 
-**`class App(ctk.CTk)`**: the main window.
+### One-page cheat sheet
 
-| Group | Methods | Notes |
+- **Goal:** browse, filter, analyze, and export property listings.
+- **Modules:** `gui` (window) · `data_manager` (pandas) · `image_handler` (Pillow) · `file_manager` (files) · `main` (start).
+- **Filter:** boolean mask combined with `&=`.
+- **By city:** `groupby("City").mean()`.
+- **Photos:** `fit` crops (cards), `thumbnail` shrinks (popup).
+- **Watermark:** transparent layer + `alpha_composite`.
+- **Errors:** module raises → GUI catches → message box.
+- **Persistence:** `favorites.txt`.
+- **Data:** 20 listings, 8 columns, 5 cities.
+
+---
+
+## 13. Requirements, testing, limitations, and pending work
+
+### Assignment requirements
+
+| Requirement | Status | Where |
 |---|---|---|
-| Import | `on_import_csv_click`, `refresh_filter_options` | Replaces `self.df`, clears the image cache, refills the filters. On error keeps the old data. |
-| Startup | `__init__`, `maximize_window`, `load_properties` | Loads data and favorites, builds the layout, shows all cards. `after(0, maximize_window)` because CustomTkinter resets the window size right after creating it. |
-| Layout | `build_sidebar`, `build_main_area` | Sidebar = filters + **Analytics & Export** buttons. Main area = title, summary line, scrollable card grid. |
-| Search | `on_search_click`, `on_reset_click`, `menu_to_number`, `update_price_label` | `menu_to_number`: "Any" → `None`, "5+" → 5. Saves `self.current_filters` for the report. |
-| Cards | `display_properties`, `clear_results`, `create_property_card`, `update_stats`, `get_card_image` | `self.current_results` = what is on screen (used by statistics and exports). Card images are cached in `self.image_cache`. |
-| Favorites | `toggle_favorite`, `create_favorite_button`, `style_favorite_button`, `update_favorites_switch_label` | `self.favorite_buttons` maps ID → star buttons, so the card and popup stars stay in sync. |
-| Popups | `create_popup`, `show_popup`, `add_stat_row`, `show_property_popup`, `show_overall_stats_popup` | Popups are built hidden, sized to their content, centered, then shown. `grab_set()` makes them modal; `Esc` closes them. |
-| Export | `has_results_to_export`, `on_export_csv_click`, `on_generate_report_click`, `open_file` | Opens the save dialog → calls `file_manager` → shows the result. Cancel = do nothing. |
+| Inputs: price, city, bedrooms | ✅ plus bathrooms and favorites | Sidebar |
+| Results table or list view | ✅ as cards | Main area |
+| Image display pane | ✅ | **View details** popup |
+| Search, Upload Photo, Generate Report buttons | ✅ | Sidebar and popup |
+| Messages for invalid input and missing files | ✅ | Message boxes |
+| Load the CSV with pandas at startup | ✅ | `load_data` |
+| Dynamic filtering | ✅ | `filter_properties` |
+| Statistics (total, $/sq ft, by city) | ✅ | `compute_stats`, `compute_city_stats` |
+| Resize without distortion | ✅ | `crop_to_fill`, `fit_within` |
+| Watermark and save | ✅ | `add_watermark`, `save_image` |
+| File dialogs | ✅ | Open and save dialogs |
+| Export CSV or report | ✅ both | `file_manager` |
+| Favorites saved between runs | ✅ | `favorites.txt` |
+| 15–20 listings and photos | ✅ 20 | `properties.csv`, `images/` |
+| Report: architecture, setup, design choices | ✅ | `README.md` |
+| Report: test matrix | ✅ filled from automated runs | `README.md` |
+| Report: user guide **with screenshots** | ❌ screenshots missing | `README.md` |
 
-**`class PhotoPanel(ctk.CTkFrame)`**: the image pane inside the details popup.
-- `original_image` = the listing's photo, `base_image` = the photo without watermark (original or uploaded), `current_image` = what is shown and saved.
-- `on_upload_click`, `on_watermark_click`, `on_save_click`, `on_reset_click`, `refresh_photo`.
-- The watermark is always applied to `base_image`, so a second watermark **replaces** the first instead of stacking.
+### Testing
+The automated run on November 29 passed **52 of 52 checks** (README tests T1–T18), with file dialogs and message boxes simulated. T5 and T6 only apply to the validation function.
 
-### 4.5 `main.py`
+### Known limitations
+- At the minimum window size, **Generate Report** and **Export CSV** are cut off. Use the maximized window.
+- The card grid always has 3 columns.
+- An uploaded photo does not replace the card's photo.
+- An imported CSV lasts until the app closes. Its photos are looked up in `images/`.
+- Favorites are saved by ID, so another file with the same IDs shows the same stars.
+- Moving the slider from code does not always update its price label; dragging works.
 
-`main()` → `App()` → `app.mainloop()`. Run with `py main.py` (or `python main.py` inside `.venv`).
-
----
-
-## 5. PDF requirements: what is covered
-
-| PDF requirement | Status | Where |
-|---|---|---|
-| GUI inputs: max price, city dropdown, min bedrooms | ✅ (+ min bathrooms, favorites only) | `gui.build_sidebar` |
-| Table/list view of results | ✅ as scrollable **cards**. Ask the instructor whether cards count as a list view. | `gui.display_properties` |
-| Dedicated image display pane | ✅ in the **View details** popup | `gui.PhotoPanel` |
-| Buttons "Search", "Upload Photo", "Generate Report" | ✅ | sidebar + popup |
-| User feedback for invalid input / missing files | ✅ message boxes + "no results" message | everywhere |
-| Load `properties.csv` into a DataFrame on startup | ✅ | `dm.load_data` |
-| Dynamic multi-condition filtering | ✅ | `dm.filter_properties` |
-| Statistics: avg $/sq ft, total listings, avg price by city | ✅ | `dm.compute_stats`, `dm.compute_city_stats` |
-| Display photo of selected listing | ✅ | cards + details popup |
-| Resize/crop without distortion | ✅ `ImageOps.fit` (cards) and `thumbnail` (pane) | `image_handler` |
-| Watermark/banner + save to disk | ✅ | `ih.add_watermark`, `ih.save_image` |
-| Native `filedialog` open/save | ✅ upload, save image, export CSV, report | `gui` |
-| Export CSV or `inspection_report.txt` | ✅ both | `file_manager` |
-| Favorites/settings persist between runs | ✅ `favorites.txt` | `fm.load_favorites` / `save_favorites` |
-| `properties.csv` with 15–20 listings and the 8 columns | ✅ 20 listings | `properties.csv` |
-| `images/` folder with matching photos | ✅ 20/20 photos found | `images/` |
-| Report: architecture, setup, design choices, test matrix | ✅ written in `README.md` | `README.md` |
-| Report: **user guide with screenshots** | ❌ **screenshots missing** | see section 6 |
-| Report: test matrix with observed outputs | ✅ filled in from automated runs (check by hand) | `README.md` |
-| Setup instructions (`pip install pandas pillow customtkinter`) | ✅ (`requirements.txt` included) | `README.md` |
-
----
-
-## 6. Pending work (to do before submitting)
-
-**Submission date: November 30, 2026.**
-
-### ✅ Done since the first version of this document
-- `.gitignore` added and `__pycache__` removed from the repository.
-- CSV "extra values" crash fixed: `load_data()` now uses `try/except` and `clean_data()` validates the file.
-- **Import CSV** button: `dm.import_csv()` + `gui.on_import_csv_click()` replace the loaded data.
-- `requirements.txt` created.
-- Test matrix T1–T18 filled in from automated runs; repository URL and date added to the README.
-
-### 🔴 Must do
-| # | Task | Details |
-|---|---|---|
-| 1 | **Commit and push** the latest changes | Then the partner runs `git pull`. |
-| 2 | **Screenshots** | Create `screenshots/` with `01_main_window.png` … `06_report.png` (names used in the README). |
-| 3 | **Check the test matrix by hand** | The results come from a script with simulated dialogs; try the steps yourselves before the defense. |
-| 4 | **Finish the README** | Team & Contributions table, Lab Template Analysis, remove the ✏️ notes. |
-
-### 🟡 Should check
-- Ask the instructor whether **cards** count as the "table or list view".
-- Run the app on the partner's computer (`pip install -r requirements.txt`, `python main.py`).
-- At the minimum window size (950 × 600) **Generate Report** and **Export CSV** are cut off. Present with the window maximized, or raise `minsize` in `gui.py`.
-
-### 🟢 Optional
-- Sorting buttons (`dm.sort_properties()` already exists).
-- Make the "Max price" label update when the slider is moved from code.
-- Cards adapt the number of columns to the window width.
-
----
-
-## 7. How the work was tested
-
-Latest run (2026-11-29): **52 of 52 checks passed**, covering README tests T1–T18 against the real app, with file dialogs and message boxes simulated. T5 and T6 only apply to `parse_search_inputs()` because the app uses a slider. See the README's Test & Verification Matrix for the observed outputs.
-
----
-
-## 8. Concepts to be ready to explain in the defense
-
-1. **Why separate modules?** One job per module; the GUI only handles widgets and calls the managers. Easier to test, debug, and split between team members.
-2. **Boolean mask filtering:** `mask = pd.Series(True, ...)` then `mask &= df["Price"] <= max_price`, etc. All conditions are applied together.
-3. **`groupby`:** `df.groupby("City")["Price"].mean()` gives the average price by city without loops.
-4. **Raise in the module, show in the GUI:** why `data_manager` raises `ValueError` instead of printing or showing a message box itself.
-5. **`ImageOps.fit` vs `thumbnail`:** fit crops to fill an exact size (cards), thumbnail shrinks the whole photo (image pane). Neither stretches the image.
-6. **Watermark:** drawn on a transparent RGBA layer, merged with `alpha_composite`; applied to the un-watermarked photo so it can be replaced.
-7. **`lambda pid=row["ID"]: ...`:** the default argument saves each card's own ID; without it every button would open the last property.
-8. **Keeping a reference to `CTkImage`** (`self.preview_image`): otherwise Python deletes the image and the label goes blank.
-9. **Why favorites are saved on every click**, not only on exit (no data lost if the app closes unexpectedly).
-10. **File dialogs:** `askopenfilename` / `asksaveasfilename` return `""` on Cancel, so the code checks `if not path: return`.
-11. **Error handling for files:** `FileNotFoundError`, `pd.errors.EmptyDataError`, `pd.errors.ParserError`, `PIL.UnidentifiedImageError`, `PermissionError` (file open in Excel).
-12. **Why the window uses `after(0, ...)` to maximize** and popups use `grab_set()` (modal) and are sized after their content is built.
+### Pending before submitting
+- [ ] Add screenshots `01_main_window.png` … `06_report.png` in `screenshots/`
+- [ ] Fill in **Team & Contributions** in the README with each person's real work
+- [ ] Fill in the **Lab Template Analysis** and remove the ✏️ notes
+- [ ] Run the test matrix steps by hand
+- [ ] Ask whether cards count as the "table or list view"
+- [ ] Test the app on both computers
+- [ ] Commit and push the final version
