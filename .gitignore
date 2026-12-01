@@ -8,3 +8,4 @@ __pycache__/
 # Files the app generates on each computer
 output/
 favorites.txt
+watermarks.json

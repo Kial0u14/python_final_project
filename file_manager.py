@@ -1,3 +1,4 @@
+import json
 import os
 from datetime import datetime
 
@@ -8,6 +9,7 @@ OUTPUT_DIR = os.path.join(BASE_DIR, "output")
 DEFAULT_CSV_NAME = "search_results.csv"
 DEFAULT_REPORT_NAME = "inspection_report.txt"
 FAVORITES_PATH = os.path.join(BASE_DIR, "favorites.txt")  # one favorite property ID per line
+WATERMARKS_PATH = os.path.join(BASE_DIR, "watermarks.json")  # {property ID: watermark text}
 
 REPORT_WIDTH = 78  # characters per line in the .txt report
 
@@ -159,3 +161,21 @@ def load_favorites(path=FAVORITES_PATH):
 def save_favorites(favorites, path=FAVORITES_PATH):
     text = "".join(f"{property_id}\n" for property_id in sorted(favorites))
     return write_text_file(path, text)
+
+
+# ---------------------------------------------------------------------------
+# 4. Watermarks (each property keeps its label between runs)
+# ---------------------------------------------------------------------------
+def load_watermarks(path=WATERMARKS_PATH):
+    """Return {property ID: text}. A missing or damaged file means no watermarks."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            data = json.load(file)
+        return {int(key): str(text) for key, text in data.items() if str(text).strip()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def save_watermarks(watermarks, path=WATERMARKS_PATH):
+    """Write the watermarks to watermarks.json. Raises ValueError on failure."""
+    return write_text_file(path, json.dumps(watermarks, indent=2, sort_keys=True))

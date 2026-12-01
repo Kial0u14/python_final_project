@@ -56,7 +56,9 @@ class App(ctk.CTk):
         self.current_filters = None     # filters of the last search (None = all listings), for the report
         self.favorites = fm.load_favorites()  # set of favorite IDs, saved in favorites.txt
         self.favorite_buttons = {}            # property ID -> star buttons showing it (card + popup)
-        self.image_cache = {}  # filename -> CTkImage, so photos are not re-read on every search
+        self.watermarks = fm.load_watermarks()  # property ID -> watermark text, saved in watermarks.json
+        self.card_photos = {}  # property ID -> (card photo label, filename), to update watermarks
+        self.image_cache = {}  # (filename, watermark) -> CTkImage, so photos are not re-read
 
         self.build_sidebar()
         self.build_main_area()
@@ -280,6 +282,27 @@ class App(ctk.CTk):
     def update_favorites_switch_label(self):
         self.favorites_switch.configure(text=f"Favorites only ({len(self.favorites)})")
 
+    # -----------------------------------------------------------------------
+    # Watermarks (saved in watermarks.json, the photos in images/ are not modified)
+    # -----------------------------------------------------------------------
+    def set_watermark(self, property_id, text):
+        """Keep (or remove, if text is empty) a property's watermark and update its card."""
+        property_id = int(property_id)
+        if text:
+            self.watermarks[property_id] = text
+        else:
+            self.watermarks.pop(property_id, None)
+
+        try:
+            fm.save_watermarks(self.watermarks)
+        except ValueError as error:
+            messagebox.showerror("Watermark", f"The watermark could not be saved:\n{error}")
+
+        if property_id in self.card_photos:
+            label, filename = self.card_photos[property_id]
+            if label.winfo_exists():
+                label.configure(image=self.get_card_image(filename, text))
+
     def on_import_csv_click(self):
         """Replace the loaded dataset with a CSV chosen by the user (README: T18)."""
         path = filedialog.askopenfilename(
@@ -369,6 +392,7 @@ class App(ctk.CTk):
         """Remove every card currently shown (and forget their star buttons)."""
         for widget in self.results_frame.winfo_children():
             widget.destroy()
+        self.card_photos = {}
         self.favorite_buttons = {
             pid: [b for b in buttons if b.winfo_exists()]
             for pid, buttons in self.favorite_buttons.items()
@@ -412,8 +436,10 @@ class App(ctk.CTk):
         card = ctk.CTkFrame(parent, corner_radius=12, fg_color=CARD_COLOR,
                             border_width=1, border_color=CARD_BORDER)
 
-        photo = ctk.CTkLabel(card, text="", image=self.get_card_image(row["ImageFileName"]))
+        image = self.get_card_image(row["ImageFileName"], self.watermarks.get(row["ID"], ""))
+        photo = ctk.CTkLabel(card, text="", image=image)
         photo.pack(padx=8, pady=(8, 6))
+        self.card_photos[int(row["ID"])] = (photo, row["ImageFileName"])
 
         price = ctk.CTkLabel(card, text=f"${row['Price']:,.0f}", font=FONT_PRICE,
                              text_color=ACCENT)
@@ -497,7 +523,9 @@ class App(ctk.CTk):
         right.grid(row=0, column=1, sticky="n", padx=(10, 20), pady=20)
 
         # Image pane with Upload Photo / Watermark / Save image tools
-        self.photo_panel = PhotoPanel(left, stats["image"])
+        self.photo_panel = PhotoPanel(
+            left, stats["image"], watermark=self.watermarks.get(stats["id"], ""),
+            on_watermark_change=lambda text: self.set_watermark(stats["id"], text))
         self.photo_panel.pack(pady=(0, 10))
         ctk.CTkLabel(left, text=f"${stats['price']:,.0f}", font=(FONT_FAMILY, 24, "bold"),
                      text_color=ACCENT).pack(anchor="w")
@@ -600,17 +628,21 @@ class App(ctk.CTk):
         ctk.CTkButton(popup, text="Close", width=120, command=popup.destroy).pack(pady=(0, 16))
         self.show_popup(popup)
 
-    def get_card_image(self, filename):
+    def get_card_image(self, filename, watermark=""):
         """
-        Return a CTkImage for a card, cropped to CARD_IMAGE_SIZE without stretching.
+        Return a CTkImage for a card, cropped to CARD_IMAGE_SIZE without stretching,
+        with the property's watermark if it has one.
         Falls back to a placeholder when the photo is missing or unreadable (README: T10).
         """
-        if filename not in self.image_cache:
+        key = (filename, watermark)
+        if key not in self.image_cache:
             picture, _ = ih.load_property_image(filename, placeholder_size=CARD_IMAGE_SIZE)
             picture = ih.crop_to_fill(picture, CARD_IMAGE_SIZE)
-            self.image_cache[filename] = ctk.CTkImage(light_image=picture, dark_image=picture,
-                                                      size=CARD_IMAGE_SIZE)
-        return self.image_cache[filename]
+            if watermark:  # drawn after cropping, so the text is never cut off
+                picture = ih.add_watermark(picture, watermark)
+            self.image_cache[key] = ctk.CTkImage(light_image=picture, dark_image=picture,
+                                                 size=CARD_IMAGE_SIZE)
+        return self.image_cache[key]
 
 
 class PhotoPanel(ctk.CTkFrame):
@@ -621,13 +653,17 @@ class PhotoPanel(ctk.CTkFrame):
         Upload Photo  -> pick a local .jpg/.png with a native file dialog
         Watermark     -> stamp a preset or custom text on the photo
         Save image    -> save the edited photo with a native save dialog
-        Reset         -> go back to the listing's original photo
-    All Pillow work is done by image_handler; this class only handles widgets and dialogs.
+        Reset         -> on an uploaded photo: back to the listing's photo;
+                         on the listing's photo: remove its watermark
+    A watermark applied to the listing's photo is reported to on_watermark_change, so the
+    app can keep it. All Pillow work is done by image_handler.
     """
 
-    def __init__(self, parent, image_filename):
+    def __init__(self, parent, image_filename, watermark="", on_watermark_change=None):
         super().__init__(parent, fg_color="transparent")
         self.image_filename = image_filename
+        self.saved_watermark = watermark
+        self.on_watermark_change = on_watermark_change
 
         # base_image  = photo WITHOUT watermark (the listing photo or an uploaded one)
         # current_image = what is shown and saved (base_image + watermark, if any)
@@ -666,7 +702,24 @@ class PhotoPanel(ctk.CTkFrame):
                       text_color=("gray20", "gray85"), command=self.on_reset_click).grid(
             row=1, column=2, sticky="ew")
 
+        self.show_listing_photo()
+
+    def show_listing_photo(self):
+        """Show the listing's own photo with its saved watermark, if it has one."""
+        self.base_image = self.current_image = self.original_image
+        self.base_name = self.image_filename
+        self.watermark_text = self.saved_watermark
+        if self.saved_watermark:
+            self.current_image = ih.add_watermark(self.base_image, self.saved_watermark)
+            self.watermark_box.set(self.saved_watermark)
+            self.status_label.configure(text=f"Watermark: {self.saved_watermark}")
         self.refresh_photo()
+
+    def keep_watermark(self, text):
+        """Remember the listing photo's watermark and tell the app."""
+        self.saved_watermark = text
+        if self.on_watermark_change:
+            self.on_watermark_change(text)
 
     def refresh_photo(self):
         """Show current_image scaled to fit the pane (whole photo, aspect ratio kept)."""
@@ -701,7 +754,11 @@ class PhotoPanel(ctk.CTkFrame):
             messagebox.showwarning("Watermark", str(error), parent=self.winfo_toplevel())
             return
         self.watermark_text = self.watermark_box.get().strip().upper()
-        self.status_label.configure(text=f"Watermark: {self.watermark_text} (not saved yet)")
+        if self.base_image is self.original_image:
+            self.keep_watermark(self.watermark_text)
+            self.status_label.configure(text=f"Watermark: {self.watermark_text} (kept for this property)")
+        else:  # an uploaded photo is only temporary
+            self.status_label.configure(text=f"Watermark: {self.watermark_text} (use Save image to keep it)")
         self.refresh_photo()
 
     def on_save_click(self):
@@ -724,12 +781,11 @@ class PhotoPanel(ctk.CTkFrame):
         messagebox.showinfo("Save image", f"Image saved to:\n{path}", parent=self.winfo_toplevel())
 
     def on_reset_click(self):
-        """Go back to the listing's original photo, without watermark."""
-        self.base_image = self.current_image = self.original_image
-        self.base_name = self.image_filename
-        self.watermark_text = ""
+        """Uploaded photo -> back to the listing's photo. Listing photo -> remove its watermark."""
+        if self.base_image is self.original_image:
+            self.keep_watermark("")
         self.status_label.configure(text="")
-        self.refresh_photo()
+        self.show_listing_photo()
 
 
 if __name__ == "__main__":

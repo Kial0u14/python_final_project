@@ -99,6 +99,7 @@ python_final_project/
 ├── images/            house1.jpg … house20.jpg
 ├── output/            Suggested folder for exported files (created on your computer)
 ├── favorites.txt      Created when you star a property
+├── watermarks.json    Created when you watermark a property
 ├── requirements.txt   Libraries to install
 ├── .gitignore         Files git should not upload
 ├── README.md          The official project report
@@ -171,7 +172,7 @@ There are 20 listings in 5 cities (4 each): Miami, Orlando, Tampa, Jacksonville,
 | `check_rows(bad, message)` | Raises an error naming the bad CSV row numbers |
 | `import_csv(path)` | Accepts only `.csv`, then uses `load_data()` |
 
-**What gets rejected:** missing or empty file, wrong text encoding, rows with extra values, unclosed quotes, missing or repeated columns, text where a number should be, price or size of zero, missing address or city, repeated IDs.
+**What gets rejected:** missing or empty file, wrong text encoding, rows with extra values, unclosed quotes, missing or repeated columns, text where a number should be, price or size of zero or less, negative IDs, bedrooms or bathrooms, decimal IDs or bedrooms (bathrooms like 2.5 are allowed), missing address or city, repeated IDs.
 
 **Why check so much?** Since the user can import any file, bad data must be stopped before it breaks the calculations. For example, a size of 0 would cause a division by zero in price per square foot.
 
@@ -220,7 +221,7 @@ return df[mask].reset_index(drop=True)      # rows where the mask is still True
 
 **Average price per sq ft** = we calculate `Price / SqFt` for **each house**, then average those values. It is not total price ÷ total square feet. Our way gives every house the same weight.
 
-> Two functions exist but the interface does not use them yet: `parse_search_inputs()` (checks typed text; the app uses a slider) and `sort_properties()` (sorting). Say so honestly if asked.
+> One function exists but the interface does not use it yet: `parse_search_inputs()` (checks typed text; the app uses a price slider). Say so honestly if asked.
 
 ---
 
@@ -257,6 +258,8 @@ return df[mask].reset_index(drop=True)      # rows where the mask is still True
 
 The original image is not modified, and files in `images/` are never overwritten.
 
+**Keeping watermarks:** only the text is saved in `watermarks.json`. Each time the card or the details popup shows that property, the watermark is drawn again. This survives restarting the app. Uploaded photos are temporary. **Reset** removes the saved watermark (after an upload, it returns to the listing's photo).
+
 ---
 
 ## 8. `file_manager.py`: the files
@@ -271,6 +274,7 @@ The original image is not modified, and files in `images/` are never overwritten
 | `build_report_text(df, ...)` | Builds the report text |
 | `write_report(df, path, ...)` | Builds and saves the report |
 | `load_favorites()` / `save_favorites()` | Read and write `favorites.txt` |
+| `load_watermarks()` / `save_watermarks()` | Read and write `watermarks.json` (property ID → text) |
 
 **The report contains:** date, filters used, summary statistics, average price by city, and every listing (favorites marked ★).
 
@@ -324,6 +328,8 @@ At the top are **constants** (fonts, colors, sizes), so the look is changed in o
 | `self.current_filters` | The last search's filters (for the report) |
 | `self.favorites` | Set of favorite IDs |
 | `self.favorite_buttons` | Which star buttons show each ID, so they stay in sync |
+| `self.watermarks` | Watermark text for each property ID |
+| `self.card_photos` | The photo on each card, to update its watermark immediately |
 | `self.image_cache` | Card photos already loaded, so searches are fast |
 
 ### Four lines you should be able to explain
@@ -413,6 +419,7 @@ Suggested split: about 4 minutes each. Both should be able to answer any questio
 | What if the CSV is missing or broken? | `load_data` raises a readable error; the GUI shows a message box and stays open. |
 | Why catch `FileNotFoundError` before `OSError`? | `FileNotFoundError` is a more specific kind of `OSError`; the specific one must come first. |
 | Why raise errors instead of showing them in the module? | The data layer should not depend on the interface. |
+| How are watermarks kept? | The text is saved per property in `watermarks.json` and drawn again over the original photo. |
 | How do favorites persist? | They are written to `favorites.txt` on every click and read at startup. |
 | Why a set for favorites? | No duplicates, and checking if an ID is inside is simple and fast. |
 | What happens if the user cancels a dialog? | The path is empty, so the function returns. |

@@ -67,6 +67,11 @@ def clean_data(df):
     invalid = df[NUMERIC_COLUMNS].isna() | df[NUMERIC_COLUMNS].isin([float("inf"), float("-inf")])
     check_rows(invalid.any(axis=1), "Invalid or missing numeric values")
     check_rows((df["Price"] <= 0) | (df["SqFt"] < 1), "Price and SqFt must be greater than zero")
+    check_rows((df[["ID", "Bedrooms", "Bathrooms"]] < 0).any(axis=1),
+               "ID, Bedrooms and Bathrooms cannot be negative")
+    # "% 1" is the decimal part; bathrooms may be 2.5, but IDs and bedrooms may not
+    check_rows((df[["ID", "Bedrooms"]] % 1 != 0).any(axis=1),
+               "ID and Bedrooms must be whole numbers")
 
     # Clean text columns (an empty cell becomes "")
     for col in ["Address", "City", "ImageFileName"]:
@@ -159,16 +164,7 @@ def filter_favorites(df, favorite_ids):
 
 
 # ---------------------------------------------------------------------------
-# 5. Sorting 
-# ---------------------------------------------------------------------------
-def sort_properties(df, column="Price", ascending=True):
-    if column not in df.columns:
-        raise ValueError(f"Cannot sort by unknown column: {column}")
-    return df.sort_values(by=column, ascending=ascending).reset_index(drop=True)
-
-
-# ---------------------------------------------------------------------------
-# 6. Statistics 
+# 5. Statistics
 # ---------------------------------------------------------------------------
 def compute_stats(df):
 
@@ -249,7 +245,7 @@ def compute_property_stats(df, property_id):
 
 
 # ---------------------------------------------------------------------------
-# 7. Single listing lookup
+# 6. Single listing lookup
 # ---------------------------------------------------------------------------
 def get_by_id(df, property_id):
     try:

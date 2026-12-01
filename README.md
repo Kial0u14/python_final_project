@@ -37,7 +37,6 @@ Looking through property listings in a plain spreadsheet is slow and hard to pic
 - ✅ **Favorites only** switch shows only the starred properties (combined with the other filters); its label shows how many favorites you have
 - ✅ **Reset filters** button brings back every listing (and turns **Favorites only** off)
 - ✅ Results appear as **property cards** (photo, price, address, city, bd/ba/sq ft) in a scrollable grid
-- 🚧 Sorting the results (`data_manager.sort_properties()` exists but has no button yet)
 
 ### 📊 Analytics
 For the current filtered results, the summary line under the title shows:
@@ -62,8 +61,9 @@ For the current filtered results, the summary line under the title shows:
   - ✅ **Upload Photo**: choose any local `.jpg` / `.jpeg` / `.png` through a native file dialog; it is shown scaled to fit without distortion
   - ✅ **Watermark**: stamps a preset (`INSPECTED`, `FOR SALE`, `SOLD`, `UNDER CONTRACT`) or any typed text onto the photo, on a semi-transparent banner. Applying it again replaces the previous watermark.
   - ✅ **Save image**: saves the edited photo through a native save dialog (suggested folder `output/`, suggested name like `house2_for_sale.jpg`)
-  - ✅ **Reset**: goes back to the listing's original photo
-- Uploading or watermarking only changes the photo in the popup; the listing's file in `images/` is never overwritten.
+  - ✅ **Reset**: on an uploaded photo, goes back to the listing's photo; on the listing's photo, removes its watermark
+- ✅ A watermark applied to a listing's photo is **kept**: it shows on the card and in **View details**, also after restarting the app (saved in `watermarks.json`).
+- Uploaded photos are temporary, and the files in `images/` are never overwritten.
 
 ### 📥 Import CSV
 - ✅ **Import CSV** (top right of the window) loads any `.csv` with the same 8 columns through a native file dialog. The cards, city list, price slider, statistics and exports then use the imported data.
@@ -79,7 +79,7 @@ Both buttons are in the sidebar under **Analytics & Export** and use the listing
 - ✅ Favorites are marked with "★ FAVORITE" in the inspection report.
 
 ### ⚠️ Error Handling
-- ✅ Message box for a missing or corrupted CSV (empty file, missing columns, rows with extra values, unclosed quotes, wrong text encoding, non-numeric values, price or size of zero, missing address/city, repeated IDs); the app keeps running
+- ✅ Message box for a missing or corrupted CSV (empty file, missing columns, rows with extra values, unclosed quotes, wrong text encoding, non-numeric values, price or size of zero or less, negative IDs/bedrooms/bathrooms, decimal IDs/bedrooms, missing address/city, repeated IDs); the app keeps running
 - ✅ "No properties match your criteria" message when a search finds nothing
 - ✅ Placeholder image when a property photo is missing or unreadable
 - ✅ `data_manager.parse_search_inputs()` validates typed price/bedroom text (ready for when a text entry is added)
@@ -110,7 +110,7 @@ python_final_project/
 │
 ├── main.py                 # Entry point: creates gui.App and starts the window
 ├── gui.py                  # GUI layout, widgets, event handlers, property cards
-├── data_manager.py         # pandas loading, validation, filtering, sorting, statistics (overall, by city, per property)
+├── data_manager.py         # pandas loading, validation, filtering, statistics (overall, by city, per property)
 ├── properties.csv          # Master dataset (20 mock listings)
 │
 ├── images/                 # Property photos, named house1.jpg … house20.jpg
@@ -122,6 +122,7 @@ python_final_project/
 ├── file_manager.py         # CSV export, inspection report (.txt), favorites load/save
 ├── output/                 # Suggested folder for search_results.csv, inspection_report.txt, edited photos
 ├── favorites.txt           # Favorite property IDs, one per line (created on the first ★ click)
+├── watermarks.json         # Watermark kept for each property (created on the first watermark)
 ├── screenshots/            # 🚧 Images used in this README
 ├── requirements.txt        # pandas, pillow, customtkinter
 ├── .gitignore              # Keeps generated files out of git
@@ -279,7 +280,8 @@ In the **View details** popup, under the photo:
 1. *(Optional)* Click **Upload Photo** and choose a `.jpg` / `.jpeg` / `.png` from your computer. Other file types show an error and the photo stays the same.
 2. Pick a watermark from the list (`INSPECTED`, `FOR SALE`, `SOLD`, `UNDER CONTRACT`) or type your own text, then click **Watermark**.
 3. Click **Save image**, choose where to save it (the `output/` folder is suggested), and click **Save**. A message confirms where the file was saved.
-4. Click **Reset** to go back to the listing's original photo.
+4. A watermark on the listing's own photo stays on its card and details, even after closing the app.
+5. Click **Reset** to remove it (or, after an upload, to return to the listing's photo).
 
 ![Watermark](screenshots/05_watermark.png)
 
@@ -361,6 +363,7 @@ and that each of those files exists inside the `images/` folder with **exactly t
 - ✅ The image pane uses `Image.thumbnail()` (in `fit_within()`), which shrinks the **whole** photo to fit 420 × 300 while keeping its aspect ratio, so nothing is cropped or stretched.
 - ✅ The watermark is drawn on a transparent layer with `ImageDraw` + `ImageFont` (a semi-transparent black banner with white text) and merged with `Image.alpha_composite()`. The font size depends on the photo's width and shrinks until the text fits, so short and long texts both look right.
 - ✅ The watermark is always applied to the un-watermarked photo, so clicking **Watermark** again replaces it instead of stacking.
+- ✅ Only the watermark **text** is saved (`watermarks.json`, one entry per property ID); it is drawn again when the photo is shown, so the original photo is never modified.
 - ✅ Edits are made on the full-size photo, so the saved file keeps its original resolution.
 - ✅ `ImageOps.exif_transpose()` rotates phone photos correctly when they are uploaded.
 - ✅ `ImageDraw` draws the placeholder image for missing photos.
@@ -426,6 +429,7 @@ and that each of those files exists inside the `images/` folder with **exactly t
 - At the minimum window size (950 × 600) the **Generate Report** and **Export CSV** buttons are cut off; use the maximized window.
 - Favorites are saved by ID, so an imported file that reuses the same IDs shows the same stars.
 - An uploaded photo is only used in the popup; it does not replace the listing's photo on its card.
+- Watermarks are saved by ID, so an imported file that reuses the same IDs shows the same watermarks.
 - Exports always use the listings currently shown; there is no way to pick individual listings yet.
 - User preferences (e.g. last filters used) are not saved yet; `config.json` could be added for that.
 - **Possible improvements:**
