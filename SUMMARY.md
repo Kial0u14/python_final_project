@@ -2,8 +2,8 @@
 
 **Interactive Real Estate & Property Explorer**
 Keiser University · Python Programming, Fall 2026 · Final Project
-**Team:** Fernando Arguello · Diederick Gadea · **Instructor:** Miss Tania Castro
-**Submission date:** November 30, 2026
+**Team:** Fernando Arguello · Diedrick Gadea · **Instructor:** Miss Tania Castro
+**Submission date:** December 2, 2026
 
 > This document explains the whole project from zero. Read it top to bottom once, run the app while you read, then practice with sections 10–12.
 
@@ -167,8 +167,7 @@ There are 20 listings in 5 cities (4 each): Miami, Orlando, Tampa, Jacksonville,
 | Function | What it does |
 |---|---|
 | `load_data(path)` | Reads the CSV inside `try/except` and turns every problem into a readable error |
-| `clean_data(df)` | Checks the table and converts column types |
-| `validate_columns(df)` | Makes sure the 8 columns exist |
+| `clean_data(df)` | Checks the table (columns, numbers, text, repeated IDs) and converts the column types |
 | `check_rows(bad, message)` | Raises an error naming the bad CSV row numbers |
 | `import_csv(path)` | Accepts only `.csv`, then uses `load_data()` |
 
@@ -203,7 +202,7 @@ return df[mask].reset_index(drop=True)      # rows where the mask is still True
 
 | Function | What it returns | Used in |
 |---|---|---|
-| `compute_stats(df)` | Count, average price, average $/sq ft, min and max price, average bedrooms and bathrooms, average price by city | Summary line, statistics popup, report |
+| `compute_stats(df)` | Count, average price, average $/sq ft, min and max price, average bedrooms and bathrooms | Summary line, statistics popup, report |
 | `compute_city_stats(df)` | One row per city: listings, average price, average $/sq ft | Statistics popup, report |
 | `compute_property_stats(df, id)` | One property compared with its city and all listings | Details popup |
 | `get_by_id(df, id)` | One listing, or an error if it does not exist | `compute_property_stats` |
@@ -297,9 +296,10 @@ def main():
 ```
 `if __name__ == "__main__":` means "run this only when this file is executed directly, not when it is imported".
 
-### `gui.py` has two classes
-- **`App`**: the main window.
+### `gui.py` has two classes and two helper functions
 - **`PhotoPanel`**: the photo area and its tools inside the details popup.
+- **`App`**: the main window.
+- **`make_card()`** and **`add_stat_rows()`**: small functions that build the rounded frames and the 'label ... value' tables, so the cards and both popups do not repeat that code.
 
 At the top are **constants** (fonts, colors, sizes), so the look is changed in one place.
 
@@ -312,12 +312,13 @@ At the top are **constants** (fonts, colors, sizes), so the look is changed in o
 | Group | Methods | Job |
 |---|---|---|
 | Startup | `__init__`, `maximize_window`, `load_properties` | Load data, build the window |
-| Layout | `build_sidebar`, `build_main_area`, `refresh_filter_options` | Create widgets and fill the filters |
+| Layout | `build_sidebar`, `add_filter_menu`, `add_sidebar_button`, `build_main_area`, `refresh_filter_options` | Create widgets and fill the filters |
 | Search | `on_search_click`, `on_reset_click`, `menu_to_number` | Read filters ("5+" → 5, "Any" → no filter) |
 | Cards | `display_properties`, `clear_results`, `create_property_card`, `update_stats`, `get_card_image` | Draw results |
-| Popups | `create_popup`, `show_popup`, `add_stat_row`, `show_property_popup`, `show_overall_stats_popup` | Statistics windows |
+| Watermarks | `set_watermark` | Saves a property's watermark and refreshes its card |
+| Popups | `create_popup`, `show_popup`, `show_property_popup`, `show_overall_stats_popup` | Statistics windows |
 | Favorites | `toggle_favorite`, `create_favorite_button`, `style_favorite_button`, `update_favorites_switch_label` | Stars |
-| Files | `on_import_csv_click`, `on_export_csv_click`, `on_generate_report_click`, `has_results_to_export`, `open_file` | Dialogs and messages |
+| Files | `on_import_csv_click`, `ask_export_path`, `on_export_csv_click`, `on_generate_report_click`, `open_file` | Dialogs and messages |
 
 ### Important variables
 
@@ -380,9 +381,9 @@ Suggested split: about 4 minutes each. Both should be able to answer any questio
 | 1 | Fernando | Introduction | "Searching listings in a spreadsheet is slow and hard to picture. Our app puts search, statistics and photos in one window." |
 | 2 | Fernando | Architecture | Show the diagram in section 4: one job per module; errors are raised by modules and shown by the GUI |
 | 3 | Fernando | Data | Boolean mask filtering and `groupby` |
-| 4 | Diederick | Interface demo | Cards, filters, statistics, details |
-| 5 | Diederick | Photos | Upload, watermark, save; crop vs. fit |
-| 6 | Diederick | Files | Export, report, favorites, import |
+| 4 | Diedrick | Interface demo | Cards, filters, statistics, details |
+| 5 | Diedrick | Photos | Upload, watermark, save; crop vs. fit |
+| 6 | Diedrick | Files | Export, report, favorites, import |
 | 7 | Both | Close | Error handling, testing, limitations, questions |
 
 ### Live demo (practice it twice)
@@ -484,7 +485,7 @@ Suggested split: about 4 minutes each. Both should be able to answer any questio
 | 15–20 listings and photos | ✅ 20 | `properties.csv`, `images/` |
 | Report: architecture, setup, design choices | ✅ | `README.md` |
 | Report: test matrix | ✅ filled from automated runs | `README.md` |
-| Report: user guide **with screenshots** | ❌ screenshots missing | `README.md` |
+| Report: user guide **with screenshots** | ✅ 6 screenshots in `screenshots/` | `README.md` |
 
 ### Testing
 The automated run on November 29 passed **52 of 52 checks** (README tests T1–T18), with file dialogs and message boxes simulated. T5 and T6 only apply to the validation function.
@@ -498,7 +499,6 @@ The automated run on November 29 passed **52 of 52 checks** (README tests T1–T
 - Moving the slider from code does not always update its price label; dragging works.
 
 ### Pending before submitting
-- [ ] Add screenshots `01_main_window.png` … `06_report.png` in `screenshots/`
 - [ ] Fill in **Team & Contributions** in the README with each person's real work
 - [ ] Fill in the **Lab Template Analysis** and remove the ✏️ notes
 - [ ] Run the test matrix steps by hand

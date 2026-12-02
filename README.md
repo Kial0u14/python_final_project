@@ -2,9 +2,9 @@
 
 **Keiser University — Python Programming, Fall 2026 · Final Project**
 
-**Authors:** Fernando Arguello · Diederick Gadea
+**Authors:** Fernando Arguello · Diedrick Gadea
 **Instructor:** Miss Tania Castro
-**Submission date:** November 30, 2026
+**Submission date:** December 2, 2026
 
 
 ## 🧭 Overview
@@ -123,7 +123,7 @@ python_final_project/
 ├── output/                 # Suggested folder for search_results.csv, inspection_report.txt, edited photos
 ├── favorites.txt           # Favorite property IDs, one per line (created on the first ★ click)
 ├── watermarks.json         # Watermark kept for each property (created on the first watermark)
-├── screenshots/            # 🚧 Images used in this README
+├── screenshots/            # Screenshots used in the User Guide
 ├── requirements.txt        # pandas, pillow, customtkinter
 ├── .gitignore              # Keeps generated files out of git
 ├── SUMMARY.md              # Team notes: changes made, code guide, pending work
@@ -247,8 +247,6 @@ The window opens **maximized** (full screen with the normal title bar). Use the 
 ---
 
 ## 📖 User Guide
-
-> ✏️ *Replace each placeholder with a real screenshot from `screenshots/`.*
 
 ### Step 1: Launch the app
 Run `python main.py`. The window opens maximized, the property dataset loads automatically, and every listing appears as a card.
@@ -444,8 +442,8 @@ and that each of those files exists inside the `images/` folder with **exactly t
 
 | Member | Responsibilities |
 |---|---|
-| Fernando Arguello | `<e.g., pandas data layer, image processing, architecture>` |
-| Diederick Gadea | `<e.g., GUI layout, documentation, testing>` |
+| Fernando Arguello | Data layer (pandas), image processing (Pillow), file management (export, report, favorites, import), software architecture, documentation (README), and testing |
+| Diedrick Gadea | Graphical interface (layout and design of the window), selection of the property images, and the class presentation |
 
 ---
 
