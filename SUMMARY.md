@@ -2,7 +2,7 @@
 
 **Interactive Real Estate & Property Explorer**
 Keiser University · Python Programming, Fall 2026 · Final Project
-**Team:** Fernando Arguello · Diedrick Gadea · **Instructor:** Miss Tania Castro
+**Team:** Fernando Arguello · Diedericks Gadea · **Instructor:** Miss Tania Castro
 **Submission date:** December 2, 2026
 
 > This document explains the whole project from zero. Read it top to bottom once, run the app while you read, then practice with sections 10–12.
@@ -379,9 +379,9 @@ Suggested split: about 4 minutes each. Both should be able to answer any questio
 | 1 | Fernando | Introduction | "Searching listings in a spreadsheet is slow and hard to picture. Our app puts search, statistics and photos in one window." |
 | 2 | Fernando | Architecture | Show the diagram in section 4: one job per module; errors are raised by modules and shown by the GUI |
 | 3 | Fernando | Data | Boolean mask filtering and `groupby` |
-| 4 | Diedrick | Interface demo | Cards, filters, statistics, details |
-| 5 | Diedrick | Photos | Upload, watermark, save; crop vs. fit |
-| 6 | Diedrick | Files | Export, report, favorites, import |
+| 4 | Diedericks | Interface demo | Cards, filters, statistics, details |
+| 5 | Diedericks | Photos | Upload, watermark, save; crop vs. fit |
+| 6 | Diedericks | Files | Export, report, favorites, import |
 | 7 | Both | Close | Error handling, testing, limitations, questions |
 
 ### Live demo (practice it twice)

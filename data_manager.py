@@ -1,7 +1,7 @@
 """
 Course: Python Programming
 File: data_manager.py
-Made by: Fernando Arguello, Diedrick Gadea
+Made by: Fernando Arguello, Diedericks Gadea
 Date Creation: 11/15/2026
 Latest Update: 12/01/2026
 Description: Data layer (pandas): loads and validates properties.csv, filters listings and computes the statistics.

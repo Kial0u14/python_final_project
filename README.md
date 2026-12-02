@@ -2,7 +2,7 @@
 
 Keiser University, Python Programming (Fall 2026), Final Project
 
-- Authors: Fernando Arguello and Diedrick Gadea
+- Authors: Fernando Arguello and Diedericks Gadea
 - Instructor: Miss Tania Castro
 - Submission date: December 2, 2026
 
@@ -305,6 +305,6 @@ Things we would like to add: a map with the location of each house, charts of th
 | Member | What they did |
 |---|---|
 | Fernando Arguello | Data handling with pandas, image processing with Pillow, file management (export, report, favorites, import), the structure of the program, this README and the testing |
-| Diedrick Gadea | The graphical interface (layout and design of the window), choosing the property photos, and the class presentation |
+| Diedericks Gadea | The graphical interface (layout and design of the window), choosing the property photos, and the class presentation |
 
 This project was made for the Python Programming course at Keiser University (Fall 2026).

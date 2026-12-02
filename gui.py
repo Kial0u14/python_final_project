@@ -1,7 +1,7 @@
 """
 Course: Python Programming
 File: gui.py
-Made by: Fernando Arguello, Diedrick Gadea
+Made by: Fernando Arguello, Diedericks Gadea
 Date Creation: 11/15/2026
 Latest Update: 12/01/2026
 Description: Graphical interface (CustomTkinter): sidebar filters, property cards, statistics and details popups, photo panel, favorites, import and export buttons.
