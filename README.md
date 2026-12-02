@@ -82,7 +82,6 @@ Both buttons are in the sidebar under **Analytics & Export** and use the listing
 - ✅ Message box for a missing or corrupted CSV (empty file, missing columns, rows with extra values, unclosed quotes, wrong text encoding, non-numeric values, price or size of zero or less, negative IDs/bedrooms/bathrooms, decimal IDs/bedrooms, missing address/city, repeated IDs); the app keeps running
 - ✅ "No properties match your criteria" message when a search finds nothing
 - ✅ Placeholder image when a property photo is missing or unreadable
-- ✅ `data_manager.parse_search_inputs()` validates typed price/bedroom text (ready for when a text entry is added)
 - ✅ Rejecting unsupported or damaged image files on upload (e.g. `.txt`, `.pdf`, or a renamed non-image file)
 - ✅ Cancelling an open/save dialog does nothing (no error)
 - ✅ Warning when the watermark text is empty
@@ -394,7 +393,7 @@ and that each of those files exists inside the `images/` folder with **exactly t
 
 ## ✅ Test & Verification Matrix
 
-> Observed on 2026-11-29 (Windows 11, Python 3.14) with a script that drives the real app. File dialogs and message boxes were **simulated** by the script.
+> Observed on 2026-12-01 (Windows 11, Python 3.14) with a script that drives the real app. File dialogs and message boxes were **simulated** by the script.
 
 | # | Test Case | Steps | Expected Output | Observed Output | Result |
 |---|---|---|---|---|---|
@@ -402,20 +401,18 @@ and that each of those files exists inside the `images/` folder with **exactly t
 | T2 | Missing CSV file | Rename/remove `properties.csv`, start the app | Error message box; app does not crash | Error box shown; app stayed open (missing file simulated by pointing the loader to a wrong path) | Pass |
 | T3 | Invalid / corrupted CSV | Use a CSV with missing columns or bad data | Error message explaining the problem | 17 invalid files (empty, missing columns, extra values, unclosed quote, binary, repeated ID, etc.) all rejected with an error message | Pass |
 | T4 | Valid multi-filter search | City = Miami, Max price 650000, Min beds 3 | Only matching rows shown; stats update | Listings #1 and #2 shown; avg price $517,500. 720 filter combinations matched a manual calculation | Pass |
-| T5 | Search with empty fields | Leave price empty, click Search *(only applies if a price text entry is added; the slider cannot be empty)* | Warning: "Please enter a valid price" | Cannot happen in the app (slider). `parse_search_inputs()` returns "Please enter a valid price." | N/A |
-| T6 | Non-numeric input | Type `abc` in price *(same note as T5)* | Validation error message | Cannot happen in the app (slider). `parse_search_inputs()` rejects `abc` | N/A |
-| T7 | Zero results | Lowest max price + Min beds 5+ | "No properties match your criteria"; cards cleared | "No properties match your criteria" shown; cards cleared | Pass |
-| T8 | Statistics accuracy | Compare app stats with a manual calculation | Values match | 20 listings, avg price $415,500, avg $217.39/sq ft; matches manual calculation, including by city | Pass |
-| T9 | Display photo | Look at the cards; click **View details** | Correct photo shown, not distorted | 452 × 678 photo shown as 200 × 300 (same proportions) | Pass |
-| T10 | Missing image file | Remove a photo from `images/` and start the app | Placeholder image / warning | Listing with a missing photo shows the placeholder (tested with an imported CSV) | Pass |
-| T11 | Upload supported image | **View details** → **Upload Photo** → choose a `.jpg` / `.png` | Image displayed and scaled | `.jpg` and `.png` uploaded and displayed | Pass |
-| T12 | Upload unsupported format | **Upload Photo** → choose "All files" → pick a `.txt` or `.pdf` | Error: unsupported format | `.txt`, `.pdf` and a fake `.jpg` rejected with an error; photo unchanged | Pass |
-| T13 | Apply watermark & save | Pick "INSPECTED" → **Watermark** → **Save image** | Saved file shows the watermark | Watermarked file saved at the original resolution | Pass |
-| T14 | Export CSV | Search (e.g. Miami, 3+ bedrooms) → **Export CSV** → choose a location | CSV contains the filtered rows | CSV contained exactly listings #1 and #2 | Pass |
-| T15 | Generate report | **Generate Report** → choose a location | `inspection_report.txt` created with filters, statistics, city table, and listings | Report contained filters, statistics, city table and listings | Pass |
-| T16 | Cancel file dialog | Click **Upload Photo**, **Save image**, **Export CSV**, or **Generate Report** and press Cancel | Nothing happens; no error | No file written, no message, no error | Pass |
-| T17 | Favorites persistence | Click ☆ on a card, close and reopen the app | The star is still gold; **Favorites only** shows it | Favorite still marked after restart and shown by Favorites only | Pass |
-| T18 | Import CSV | Click **Import CSV**; choose a valid file, then a corrupted one | Valid file replaces the data; corrupted file shows an error and keeps the data | Cards, city list, slider, search and report used the imported data; bad files showed an error and kept the data | Pass |
+| T5 | Zero results | Lowest max price + Min beds 5+ | "No properties match your criteria"; cards cleared | "No properties match your criteria" shown; cards cleared | Pass |
+| T6 | Statistics accuracy | Compare app stats with a manual calculation | Values match | 20 listings, avg price $415,500, avg $217.39/sq ft; matches manual calculation, including by city | Pass |
+| T7 | Display photo | Look at the cards; click **View details** | Correct photo shown, not distorted | 452 × 678 photo shown as 200 × 300 (same proportions) | Pass |
+| T8 | Missing image file | Remove a photo from `images/` and start the app | Placeholder image / warning | Listing with a missing photo shows the placeholder (tested with an imported CSV) | Pass |
+| T9 | Upload supported image | **View details** → **Upload Photo** → choose a `.jpg` / `.png` | Image displayed and scaled | `.jpg` and `.png` uploaded and displayed | Pass |
+| T10 | Upload unsupported format | **Upload Photo** → choose "All files" → pick a `.txt` or `.pdf` | Error: unsupported format | `.txt`, `.pdf` and a fake `.jpg` rejected with an error; photo unchanged | Pass |
+| T11 | Apply watermark & save | Pick "INSPECTED" → **Watermark** → **Save image** | Saved file shows the watermark | Watermarked file saved at the original resolution | Pass |
+| T12 | Export CSV | Search (e.g. Miami, 3+ bedrooms) → **Export CSV** → choose a location | CSV contains the filtered rows | CSV contained exactly listings #1 and #2 | Pass |
+| T13 | Generate report | **Generate Report** → choose a location | `inspection_report.txt` created with filters, statistics, city table, and listings | Report contained filters, statistics, city table and listings | Pass |
+| T14 | Cancel file dialog | Click **Upload Photo**, **Save image**, **Export CSV**, or **Generate Report** and press Cancel | Nothing happens; no error | No file written, no message, no error | Pass |
+| T15 | Favorites persistence | Click ☆ on a card, close and reopen the app | The star is still gold; **Favorites only** shows it | Favorite still marked after restart and shown by Favorites only | Pass |
+| T16 | Import CSV | Click **Import CSV**; choose a valid file, then a corrupted one | Valid file replaces the data; corrupted file shows an error and keeps the data | Cards, city list, slider, search and report used the imported data; bad files showed an error and kept the data | Pass |
 
 ---
 

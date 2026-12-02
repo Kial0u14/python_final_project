@@ -125,24 +125,6 @@ def filter_favorites(df, favorite_ids):
     return df[df["ID"].isin(favorite_ids)].reset_index(drop=True)
 
 
-def parse_search_inputs(max_price_text, min_beds_text=""):
-    """Turn typed text into (max_price, min_beds). The GUI does not use it (it has a slider)."""
-    try:
-        max_price = float(str(max_price_text).strip().replace(",", "").replace("$", ""))
-    except ValueError:  # also covers the empty text
-        raise ValueError("Please enter a valid price.")
-    if max_price < 0:
-        raise ValueError("Price cannot be negative.")
-
-    try:
-        min_beds = int(str(min_beds_text).strip() or 0)  # empty means no minimum
-    except ValueError:
-        raise ValueError("Bedrooms must be a whole number.")
-    if min_beds < 0:
-        raise ValueError("Bedrooms cannot be negative.")
-    return max_price, min_beds
-
-
 # ---------------------------------------------------------------------------
 # Statistics
 # ---------------------------------------------------------------------------

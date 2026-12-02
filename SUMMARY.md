@@ -220,8 +220,6 @@ return df[mask].reset_index(drop=True)      # rows where the mask is still True
 
 **Average price per sq ft** = we calculate `Price / SqFt` for **each house**, then average those values. It is not total price ÷ total square feet. Our way gives every house the same weight.
 
-> One function exists but the interface does not use it yet: `parse_search_inputs()` (checks typed text; the app uses a price slider). Say so honestly if asked.
-
 ---
 
 ## 7. `image_handler.py`: the photos
@@ -426,8 +424,8 @@ Suggested split: about 4 minutes each. Both should be able to answer any questio
 | What happens if the user cancels a dialog? | The path is empty, so the function returns. |
 | Why cache images? | So each photo is read once and searching is fast. |
 | What if a search finds nothing? | A message replaces the cards; statistics and exports show a notice. |
-| How did you test it? | An automated script ran tests T1–T18 on the real app with simulated dialogs; results are in the README. |
-| Why are T5 and T6 "N/A"? | The price is a slider, so it cannot be empty or contain text. The validation function exists for a future text box. |
+| How did you test it? | An automated script ran tests T1–T16 on the real app with simulated dialogs; results are in the README. |
+| What if the user types an empty or wrong price? | The price is a slider and the other filters are menus, so those inputs cannot be invalid. The data that can be wrong is the CSV (the startup one or an imported one), and `clean_data()` checks it. |
 | What would you improve? | Sorting, a responsive number of columns, saving preferences, charts, a database. |
 
 ---
@@ -488,7 +486,7 @@ Suggested split: about 4 minutes each. Both should be able to answer any questio
 | Report: user guide **with screenshots** | ✅ 6 screenshots in `screenshots/` | `README.md` |
 
 ### Testing
-The automated run on November 29 passed **52 of 52 checks** (README tests T1–T18), with file dialogs and message boxes simulated. T5 and T6 only apply to the validation function.
+The automated run on December 1 passed **50 of 50 checks** (README tests T1–T16), with file dialogs and message boxes simulated. See the README's Test & Verification Matrix for the observed outputs.
 
 ### Known limitations
 - At the minimum window size, **Generate Report** and **Export CSV** are cut off. Use the maximized window.
