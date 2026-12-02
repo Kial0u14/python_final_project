@@ -1,0 +1,16 @@
+ID,Address,City,Price,Bedrooms,Bathrooms,SqFt,ImageFileName
+101,14 Cedar Hill Rd,Austin,340000,3,2,1600,house7.jpg
+102,220 River Bend Dr,Austin,515000,4,2.5,2400,house12.jpg
+103,8 Bluebonnet Ln,Austin,229000,2,1,950,house3.jpg
+104,77 Lone Star Ave,Austin,780000,5,4,3500,house16.jpg
+105,31 Peachtree Ct,Atlanta,298000,3,2,1450,house9.jpg
+106,502 Magnolia Park Way,Atlanta,445000,4,3,2150,house5.jpg
+107,19 Dogwood St,Atlanta,189000,2,1,880,house11.jpg
+108,640 Summit Ridge Rd,Denver,625000,4,3.5,2700,house14.jpg
+109,45 Aspen Grove Pl,Denver,399000,3,2,1500,house2.jpg
+110,12 Mile High Blvd,Denver,865000,5,4.5,3800,house18.jpg
+111,903 Prairie View Dr,Denver,275000,1,1,720,house20.jpg
+112,56 Harbor Point Rd,Boston,720000,3,2.5,1750,house6.jpg
+113,201 Beacon Crest St,Boston,950000,4,3,2600,house15.jpg
+114,4 Old Mill Ln,Boston,410000,2,1.5,1050,house99.jpg
+115,88 Willow Brook Ct,Nashville,360000,3,2,1700,house1.jpg
